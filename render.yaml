@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: tcc-chapecao
+    env: docker
+    plan: starter
+    region: sa-east-1
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # Preencha no painel da Render para receber os códigos por e-mail.
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: EMAIL_API_URL
+        value: https://api.resend.com
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: TCC Chapeação <nao-responder@chapeacao.com>
+      - key: PUBLIC_APP_URL
+        sync: false
+    disk:
+      name: chapeacao-data
+      mountPath: /app/data
+      sizeGB: 1

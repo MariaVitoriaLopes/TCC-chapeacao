@@ -1,0 +1,421 @@
+import { Router, type Request } from 'express'
+import bcrypt from 'bcryptjs'
+import {
+  changePasswordConfirmSchema,
+  confirmEmailChangeSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  requestEmailChangeSchema,
+  resetPasswordSchema,
+  tokenSchema,
+} from '../../../shared/schemas'
+import { db } from '../../db/connection'
+import { requireAuth } from '../../middleware/auth'
+import { COOKIE_NAME, sessionCookieOptions, signToken } from '../../utils/auth'
+import {
+  generateResetToken,
+  hashResetToken,
+  mailConfig,
+  resetLink,
+  sendMail,
+  type MailResult,
+} from '../../utils/email'
+import { notify } from '../notifications/notifications.service'
+
+export const authRouter = Router()
+
+interface UserRow {
+  id: string
+  name: string
+  email: string
+  password_hash: string
+  role: 'ADMIN' | 'OPERADOR'
+}
+
+function findUserByEmail(email: string): UserRow | undefined {
+  return db
+    .prepare('SELECT id, name, email, password_hash, role FROM users WHERE email = ? COLLATE NOCASE')
+    .get(email) as UserRow | undefined
+}
+
+function publicUser(user: UserRow) {
+  return { id: user.id, name: user.name, email: user.email, role: user.role }
+}
+
+/** Sem provedor configurado (ou fora de produção), o código é devolvido para testar o fluxo. */
+function devFallback(mail: MailResult): boolean {
+  return !mail.delivered && (!process.env.EMAIL_API_URL?.trim() || process.env.NODE_ENV !== 'production')
+}
+
+function mailFailure(res: import('express').Response, mail: MailResult): void {
+  res.status(502).json({
+    message: `Não foi possível enviar o e-mail (${mail.provider ?? 'email'}): ${mail.error ?? 'falha desconhecida'}. Verifique EMAIL_API_URL, EMAIL_API_KEY e EMAIL_FROM no servidor.`,
+  })
+}
+
+/** URL base para o link do e-mail: PUBLIC_APP_URL ou a origem da requisição (proxy-aware). */
+function appBase(req: Request): string {
+  const configured = process.env.PUBLIC_APP_URL?.trim()
+  if (configured) return configured.replace(/\/+$/, '')
+  const protocol = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'http').split(',')[0].trim()
+  const host = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? 'localhost:3001').split(',')[0].trim()
+  return `${protocol}://${host}`
+}
+
+function createResetRecord(user: UserRow, purpose: 'RESET' | 'CHANGE' | 'EMAIL', newEmail?: string) {
+  const token = generateResetToken()
+  db.prepare(
+    `INSERT INTO password_resets (id, user_id, token_hash, purpose, new_email, expires_at, used_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?)`,
+  ).run(
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    user.id,
+    hashResetToken(token),
+    purpose,
+    newEmail || null,
+    new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+    new Date().toISOString(),
+  )
+  return token
+}
+
+function validResetRecord(token: string, userId?: string, purpose: 'RESET' | 'CHANGE' | 'EMAIL' = 'RESET') {
+  const row = db
+    .prepare(
+      `SELECT * FROM password_resets
+       WHERE token_hash = ? AND purpose = ? AND used_at IS NULL
+         AND expires_at > ?
+       ORDER BY created_at DESC LIMIT 1`,
+    )
+    .get(hashResetToken(token), purpose, new Date().toISOString()) as
+    | { id: string; user_id: string; purpose: string; new_email: string | null; expires_at: string }
+    | undefined
+
+  if (!row || (userId && row.user_id !== userId)) return null
+  return row
+}
+
+authRouter.post('/login', (req, res) => {
+  const parsed = loginSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Informe e-mail/usuário e senha.' })
+    return
+  }
+
+  const { email, password } = parsed.data
+  const user = db
+    .prepare('SELECT id, name, email, password_hash, role FROM users WHERE email = ? OR name = ? COLLATE NOCASE')
+    .get(email, email) as UserRow | undefined
+
+  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    res.status(401).json({ message: 'E-mail/usuário ou senha incorretos.' })
+    return
+  }
+
+  res.cookie(COOKIE_NAME, signToken(user.id), sessionCookieOptions(req))
+  res.json({ user: publicUser(user) })
+})
+
+authRouter.post('/logout', (req, res) => {
+  const options = sessionCookieOptions(req)
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: options.httpOnly,
+    sameSite: options.sameSite,
+    secure: options.secure,
+    path: options.path,
+  })
+  res.json({ ok: true })
+})
+
+authRouter.get('/me', requireAuth, (req, res) => {
+  res.json({ user: req.authUser })
+})
+
+authRouter.post('/forgot-password', async (req, res) => {
+  const parsed = forgotPasswordSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Informe um e-mail válido.' })
+    return
+  }
+
+  const user = findUserByEmail(parsed.data.email)
+  if (!user) {
+    // Não revela se o e-mail existe.
+    res.json({ ok: true, message: 'Se o e-mail estiver cadastrado, enviámos as instruções.' })
+    return
+  }
+
+  const token = createResetRecord(user, 'RESET')
+  const link = resetLink(token, appBase(req))
+  const text = `Olá, ${user.name}! Use o código ${token} ou abra ${link} para redefinir sua senha. O link expira em 30 minutos.`
+  const mail = await sendMail({
+    to: user.email,
+    subject: 'Redefinição de senha — TCC Chapeação',
+    text,
+  })
+
+  if (!mail.delivered && !devFallback(mail)) {
+    mailFailure(res, mail)
+    return
+  }
+
+  res.json({
+    ok: true,
+    message: devFallback(mail)
+      ? 'E-mail não configurado no servidor — use o código abaixo para continuar.'
+      : 'Enviamos as instruções para o seu e-mail.',
+    ...(devFallback(mail) ? { devCode: token, devLink: link } : {}),
+  })
+})
+
+authRouter.post('/verify-reset-token', (req, res) => {
+  const parsed = tokenSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Código inválido.' })
+    return
+  }
+
+  const record = validResetRecord(parsed.data.token)
+  if (!record) {
+    res.status(400).json({ message: 'Código inválido ou expirado. Solicite um novo.' })
+    return
+  }
+
+  const user = db.prepare('SELECT name, email FROM users WHERE id = ?').get(record.user_id) as
+    | { name: string; email: string }
+    | undefined
+  res.json({ ok: true, email: user?.email ?? '', name: user?.name ?? '' })
+})
+
+authRouter.post('/reset-password', (req, res) => {
+  const parsed = resetPasswordSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Informe o código e a nova senha (mínimo 6 caracteres).' })
+    return
+  }
+
+  const record = validResetRecord(parsed.data.token)
+  if (!record) {
+    res.status(400).json({ message: 'Código inválido ou expirado. Solicite um novo.' })
+    return
+  }
+
+  const save = db.transaction(() => {
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+      bcrypt.hashSync(parsed.data.password, 10),
+      record.user_id,
+    )
+    db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(new Date().toISOString(), record.id)
+  })
+  save()
+
+  const options = sessionCookieOptions(req)
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: options.httpOnly,
+    sameSite: options.sameSite,
+    secure: options.secure,
+    path: options.path,
+  })
+
+  notify({
+    title: 'Senha alterada',
+    body: 'Sua senha foi redefinida com sucesso. Se não foi você, procure o administrador.',
+    type: 'WARNING',
+    userId: record.user_id,
+  })
+
+  res.json({ ok: true, message: 'Senha redefinida com sucesso. Entre novamente para continuar.' })
+})
+
+authRouter.post('/request-password-change', requireAuth, async (req, res) => {
+  const user = findUserByEmail(req.authUser!.email)
+  if (!user) {
+    res.status(404).json({ message: 'Usuário não encontrado.' })
+    return
+  }
+
+  const token = createResetRecord(user, 'CHANGE')
+  const text = `Olá, ${user.name}! Use o código ${token} para trocar a senha da sua conta TCC Chapeação. Ele expira em 30 minutos.`
+  const mail = await sendMail({
+    to: user.email,
+    subject: 'Código para troca de senha — TCC Chapeação',
+    text,
+  })
+
+  if (!mail.delivered && !devFallback(mail)) {
+    mailFailure(res, mail)
+    return
+  }
+
+  res.json({
+    ok: true,
+    message: devFallback(mail)
+      ? `E-mail não configurado — use o código abaixo para trocar a senha de ${user.email}.`
+      : `Código enviado para ${user.email}.`,
+    ...(devFallback(mail) ? { devCode: token } : {}),
+  })
+})
+
+authRouter.post('/confirm-password-change', requireAuth, (req, res) => {
+  const parsed = changePasswordConfirmSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Informe o código e a nova senha (mínimo 6 caracteres).' })
+    return
+  }
+
+  const record = validResetRecord(parsed.data.code, req.authUser!.id, 'CHANGE')
+  if (!record) {
+    res.status(400).json({ message: 'Código inválido ou expirado. Solicite um novo.' })
+    return
+  }
+
+  const save = db.transaction(() => {
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+      bcrypt.hashSync(parsed.data.password, 10),
+      record.user_id,
+    )
+    db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(new Date().toISOString(), record.id)
+  })
+  save()
+
+  notify({
+    title: 'Senha alterada',
+    body: 'A senha da sua conta foi trocada com sucesso.',
+    type: 'SUCCESS',
+    userId: record.user_id,
+  })
+
+  res.json({ ok: true, message: 'Senha trocada com sucesso.' })
+})
+
+authRouter.post('/request-email-change', requireAuth, async (req, res) => {
+  const parsed = requestEmailChangeSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Informe um e-mail válido.' })
+    return
+  }
+
+  const email = parsed.data.email
+  const user = findUserByEmail(req.authUser!.email)
+  if (!user) {
+    res.status(404).json({ message: 'Usuário não encontrado.' })
+    return
+  }
+  if (email.toLowerCase() === user.email.toLowerCase()) {
+    res.status(400).json({ message: 'Este já é o e-mail da sua conta.' })
+    return
+  }
+  const inUse = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id <> ?').get(email, user.id)
+  if (inUse) {
+    res.status(400).json({ message: 'Este e-mail já está em uso por outra conta.' })
+    return
+  }
+
+  // O código é enviado para o NOVO e-mail: só quem tem acesso a ele pode confirmar.
+  const token = createResetRecord(user, 'EMAIL', email)
+  const text = `Olá, ${user.name}! Use o código ${token} para confirmar a troca do e-mail da sua conta TCC Chapeação para ${email}. Ele expira em 30 minutos.`
+  const mail = await sendMail({
+    to: email,
+    subject: 'Confirme seu novo e-mail — TCC Chapeação',
+    text,
+  })
+
+  if (!mail.delivered && !devFallback(mail)) {
+    mailFailure(res, mail)
+    return
+  }
+
+  res.json({
+    ok: true,
+    message: devFallback(mail)
+      ? `E-mail não configurado — use o código abaixo para confirmar ${email}.`
+      : `Código enviado para ${email}.`,
+    ...(devFallback(mail) ? { devCode: token } : {}),
+  })
+})
+
+authRouter.post('/verify-email-change-token', (req, res) => {
+  const parsed = tokenSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Código inválido.' })
+    return
+  }
+
+  const record = validResetRecord(parsed.data.token, undefined, 'EMAIL')
+  if (!record) {
+    res.status(400).json({ message: 'Código inválido ou expirado. Solicite um novo.' })
+    return
+  }
+
+  res.json({ ok: true, email: record.new_email ?? '' })
+})
+
+authRouter.post('/confirm-email-change', requireAuth, (req, res) => {
+  const parsed = confirmEmailChangeSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Informe o código e o novo e-mail.' })
+    return
+  }
+
+  const record = validResetRecord(parsed.data.code, req.authUser!.id, 'EMAIL')
+  if (!record || (record.new_email ?? '').toLowerCase() !== parsed.data.email.toLowerCase()) {
+    res.status(400).json({ message: 'Código inválido, expirado ou e-mail diferente do solicitado.' })
+    return
+  }
+
+  const inUse = db
+    .prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id <> ?')
+    .get(parsed.data.email, req.authUser!.id)
+  if (inUse) {
+    res.status(400).json({ message: 'Este e-mail já está em uso por outra conta.' })
+    return
+  }
+
+  const save = db.transaction(() => {
+    db.prepare('UPDATE users SET email = ? WHERE id = ?').run(parsed.data.email, req.authUser!.id)
+    db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(new Date().toISOString(), record.id)
+  })
+  save()
+
+  notify({
+    title: 'E-mail alterado',
+    body: `O e-mail da sua conta foi alterado para ${parsed.data.email}.`,
+    type: 'SUCCESS',
+    userId: req.authUser!.id,
+  })
+
+  const updated = findUserByEmail(parsed.data.email)
+  res.json({ ok: true, message: 'E-mail alterado com sucesso.', user: updated ? publicUser(updated) : undefined })
+})
+
+authRouter.get('/mail-status', requireAuth, (_req, res) => {
+  const config = mailConfig()
+  res.json({ ...config, mode: config.configured ? 'real' : 'dev' })
+})
+
+authRouter.post('/test-email', requireAuth, async (req, res) => {
+  const user = findUserByEmail(req.authUser!.email)
+  if (!user) {
+    res.status(404).json({ message: 'Usuário não encontrado.' })
+    return
+  }
+
+  const mail = await sendMail({
+    to: user.email,
+    subject: 'Teste de e-mail — TCC Chapeação',
+    text: `Olá, ${user.name}! Se você recebeu esta mensagem, o envio de e-mail da TCC Chapeação está funcionando.`,
+  })
+
+  if (!mail.delivered && !devFallback(mail)) {
+    mailFailure(res, mail)
+    return
+  }
+
+  res.json({
+    ok: true,
+    mode: devFallback(mail) ? 'dev' : 'real',
+    message: devFallback(mail)
+      ? 'Nenhum provedor configurado: nada foi enviado. Veja os detalhes no console da API.'
+      : `E-mail de teste enviado para ${user.email}.`,
+  })
+})

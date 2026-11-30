@@ -1,0 +1,114 @@
+# Checklist interno de chapecação
+
+Web app responsivo (React + Vite + Tailwind CSS) com API Node/Express e SQLite para controle interno de clientes, veículos e checklists de chapecação.
+
+## Funcionalidades
+
+- **Login** com e-mail/usuário e senha (JWT em cookie httpOnly, senha com bcrypt).
+- **Início / Clientes**: saudação, botão `+ Novo Checklist / Cliente`, busca unificada (nome, contato, placa ou veículo), alternância entre Clientes e Veículos, lista com status e **ordenação** (recentes, antigos, A-Z, Z-A, placa e status). O card do cliente **expande** e lista todos os veículos vinculados, com acesso ao detalhe e ao checklist de cada um. Clientes sem veículo continuam podendo abrir ou criar seu rascunho.
+- **Painel (Dashboard)**: visão geral com métricas, contadores por status (clicáveis), veículos na oficina, veículos já finalizados, últimos atendimentos e rascunhos sem veículo.
+- **Veículos**: busca por placa, modelo ou cliente, filtros por status, **ordenação** combinada com os filtros e tela de detalhes com `Editar` e `Continuar Checklist`.
+- **Checklist em 3 etapas** com salvamento parcial:
+  1. Recebimento — nome do cliente, contato, observação/reclamação.
+  2. Informações do veículo — placa, marca, modelo, km, nível de combustível.
+  3. Finalização — fotos dos 4 cantos, galeria de fotos extras (card expansível) e assinatura do cliente e do responsável.
+- Status: `Desmontagem`, `Chapeação`, `Preparação`, `Pintura`, `Mecânica`, `Montagem`, `Lavagem`, `Em espera`, `Finalizado` — selecionáveis a qualquer momento no checklist e usados nos filtros/contadores. `Finalizado` marca o serviço concluído e preenche a data de conclusão.
+- **Salvamento real**: `Próximo`, `Voltar`, `Salvar`, `Salvar e sair`, clique nas etapas e autosave gravam no banco via API. É possível saltar entre as 3 etapas e continuar depois, mesmo com só nome/telefone/observação e sem veículo cadastrado; ao reabrir, o rascunho volta exatamente como foi deixado.
+- **Máscaras e placeholders**: telefone `(49) 99999-0000`, placa Mercosul/antiga e KM com separador de milhar, todos com exemplos claros.
+- **Notificações reais** no sino do cabeçalho: eventos de checklist, nova senha e seed; marcação individual/total como lida e feedback visual.
+- **Redefinição de senha por e-mail**: `Esqueceu sua senha?` envia código/link válido por 30 minutos; em Configurações há troca de senha por e-mail.
+- **Alteração de e-mail verificada**: o código é enviado para o novo endereço e a troca só é aplicada após confirmação (token válido por 30 minutos).
+- **Envio de e-mail diagnosticável**: Configurações mostra se há provedor configurado (`real` ou `dev`) e tem botão **Enviar e-mail de teste**. Sem `EMAIL_API_URL`, os códigos aparecem na tela e no console da API; com provedor configurado, falhas reais aparecem com a mensagem do servidor.
+- **Configurações**: conta, troca de senha, alteração de e-mail, envio de e-mail, notificações, PWA/instalação e logout, organizadas em seções.
+
+A interface foi ajustada para o layout de referência: fundo grafite, cards claros, destaques em laranja `#F06000`, logo TCC Chapeação, banner/miniaturas de carro em SVG inspiradas na referência, stepper de 3 etapas e navegação com Início, Painel, Veículos, Checklist e Configurações. O layout é mobile-first e se expande em colunas no desktop.
+
+## Como rodar
+
+Requisitos: Node.js 22+ e npm.
+
+```bash
+npm install
+npm run dev
+```
+
+- Frontend: http://localhost:5173
+- API: http://localhost:3001 (`/api/health` para conferir)
+- Login de demonstração: **admin@chapeacao.com** / **123456**
+
+O banco SQLite é criado automaticamente em `data/chapeacao.db` e populado com dados de exemplo na primeira execução. Para refazer o seed, apague a pasta `data/`.
+
+## Scripts
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | API + frontend em modo desenvolvimento |
+| `npm run dev:api` | Somente API (watch) |
+| `npm run dev:web` | Somente frontend |
+| `npm run build` | Checagem TypeScript + build de produção em `dist/` |
+| `npm start` | Sobe a API e serve `dist/` (após o build) |
+| `npm run seed` | Aplica migrações e garante os dados iniciais |
+
+## Estrutura
+
+```txt
+shared/   tipos e schemas zod compartilhados entre API e frontend
+server/   API Express, SQLite, autenticação e módulos (auth, clients, vehicles, checklists)
+src/      interface React (app, components, pages, store, lib, styles)
+data/     banco SQLite gerado em runtime (ignorado pelo git)
+```
+
+## Endpoints principais
+
+- `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me`
+- `POST /api/auth/forgot-password` · `POST /api/auth/verify-reset-token` · `POST /api/auth/reset-password`
+- `POST /api/auth/request-password-change` · `POST /api/auth/confirm-password-change`
+- `POST /api/auth/request-email-change` · `POST /api/auth/verify-email-change-token` · `POST /api/auth/confirm-email-change`
+- `GET /api/auth/mail-status` · `POST /api/auth/test-email`
+- `GET/POST /api/clients` · `GET /api/clients/:id` · `PUT /api/clients/:id`
+- `GET/POST /api/vehicles` · `GET/PUT /api/vehicles/:id`
+- `GET/POST /api/checklists` · `GET/PATCH /api/checklists/:id`
+- `POST /api/checklists/:id/photos` · `DELETE /api/checklists/:id/photos/:photoId`
+- `POST /api/checklists/:id/signatures`
+- `GET /api/notifications` · `POST /api/notifications/:id/read` · `POST /api/notifications/read-all`
+
+## PWA (aplicativo no celular)
+
+O app é uma PWA instalável: abra a URL publicada no celular e use **Adicionar à tela inicial** (Chrome) ou **Compartilhar → Adicionar à Tela de Início** (Safari). O manifesto, os ícones e o service worker estão em `public/`. A sincronização é sempre online — os dados são gravados diretamente na API remota.
+
+Para regenerar os ícones: `npm run icons`.
+
+## Deploy remoto
+
+O `Dockerfile` gera o front (`dist/`) e roda a API na mesma imagem, servindo tudo em uma única porta. O banco fica em `/app/data/chapeacao.db`, então monte um volume persistente nesse caminho.
+
+**Render** (use o `render.yaml` como blueprint): crie um *Web Service* a partir do repositório; o disco `chapeacao-data` é montado em `/app/data`. Gere o `JWT_SECRET` no painel e informe `EMAIL_API_KEY` (chave da Resend) e `PUBLIC_APP_URL` (domínio do app) para que os códigos cheguem por e-mail.
+
+**Railway** (use o `railway.json`): `New Project → Deploy from repo`, depois adicione um volume montado em `/app/data` e defina `JWT_SECRET`, `EMAIL_PROVIDER`, `EMAIL_API_URL`, `EMAIL_API_KEY`, `EMAIL_FROM` e `PUBLIC_APP_URL` nas variáveis de ambiente.
+
+A saúde do serviço pode ser conferida em `GET /api/health`.
+
+### Variáveis de ambiente
+
+| Variável | Default | Descrição |
+| --- | --- | --- |
+| `PORT` | `3001` | Porta da API/servidor estático |
+| `JWT_SECRET` | valor de dev | **Obrigatório trocar em produção** |
+| `NODE_ENV` | — | Em produção, falha de envio real não devolve código ao cliente |
+| `COOKIE_SECURE` | `false` | Force `true` se o cookie precisar ser `Secure` (o proxy HTTPS é detectado automaticamente) |
+| `EMAIL_PROVIDER` | auto | `resend`, `sendgrid` ou `custom` (detectado pela URL se omitido) |
+| `EMAIL_API_URL` | — | Endpoint HTTP do provedor. Com Resend, informe `https://api.resend.com` (o `/emails` é adicionado automaticamente) |
+| `EMAIL_API_KEY` | — | Chave enviada como `Authorization: Bearer ...` (ou no cabeçalho definido abaixo) |
+| `EMAIL_API_KEY_HEADER` | `Authorization` | Nome do cabeçalho da chave em provedores customizados |
+| `EMAIL_API_HEADERS` | — | JSON com cabeçalhos extras, ex.: `{"X-Client":"tcc-chapeacao"}` |
+| `EMAIL_FROM` | `TCC Chapeação <nao-responder@chapeacao.com>` | Remetente; no SendGrid o nome e o e-mail são separados automaticamente |
+| `PUBLIC_APP_URL` | — | URL pública usada no link de redefinição; se vazia, usa a origem da requisição |
+
+Sem `EMAIL_API_URL`, nenhum e-mail é enviado: os códigos são exibidos na tela e no console da API (modo desenvolvimento). Para receber e-mails de verdade, configure as variáveis acima no servidor e use **Configurações → Envio de e-mail → Enviar e-mail de teste** para confirmar. Se o envio falhar, a resposta informa o erro retornado pelo provedor (ex.: `HTTP 401 ...`). Exemplo com Resend: `EMAIL_PROVIDER=resend`, `EMAIL_API_URL=https://api.resend.com`, `EMAIL_API_KEY=re_...` e `EMAIL_FROM` com um domínio verificado.
+
+## Observações para produção
+
+- Use HTTPS (a plataforma já fornece). O cookie `Secure` é ativado automaticamente quando a requisição chega via `x-forwarded-proto: https`; `COOKIE_SECURE=true` força o comportamento.
+- Fotos e assinaturas são gravadas como BLOB no SQLite; para volumes maiores, migre para Postgres/armazenamento de objetos.
+- Se quiser Postgres gerenciado (Neon/Supabase), a camada de acesso está concentrada em `server/db/` e nos módulos de `server/modules/`.
+- Defina `PUBLIC_APP_URL` com o domínio público da aplicação para que o link de redefinição aponte para o frontend correto.

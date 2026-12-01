@@ -18,7 +18,8 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
     outline: 'border-2 border-brand-500 bg-transparent text-brand-500 hover:bg-brand-500/10',
     dark: 'bg-graphite-900 text-white hover:bg-graphite-800',
     secondary: 'bg-white text-graphite-900 ring-1 ring-black/10 hover:bg-zinc-50',
-    ghost: 'text-zinc-300 hover:bg-white/10 hover:text-white',
+    // Ghost é usado dentro de cards claros, então mantém contraste nos dois temas.
+    ghost: 'text-zinc-600 hover:bg-zinc-100 hover:text-graphite-900',
     danger: 'bg-red-600 text-white hover:bg-red-700',
   }
   const sizes = { sm: 'h-9 px-3 text-xs', md: 'h-12 px-4 text-sm' }
@@ -51,10 +52,16 @@ export function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className={cn('block text-sm font-medium', tone === 'dark' ? 'text-zinc-200' : 'text-zinc-700')}>{label}</span>
+      <span className={cn('block text-sm font-medium', tone === 'dark' ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-700')}>
+        {label}
+      </span>
       {children}
-      {hint && !error && <span className={cn('block text-xs', tone === 'dark' ? 'text-zinc-500' : 'text-zinc-500')}>{hint}</span>}
-      {error && <span className={cn('block text-xs font-medium', tone === 'dark' ? 'text-red-300' : 'text-red-600')}>{error}</span>}
+      {hint && !error && <span className="block text-xs text-zinc-500">{hint}</span>}
+      {error && (
+        <span className={cn('block text-xs font-medium', tone === 'dark' ? 'text-red-600 dark:text-red-300' : 'text-red-600')}>
+          {error}
+        </span>
+      )}
     </label>
   )
 }
@@ -96,14 +103,14 @@ export const MaskedInput = forwardRef<HTMLInputElement, MaskedInputProps>(functi
 
 export function SortSelect({ value, onChange }: { value: SortOption; onChange: (value: SortOption) => void }) {
   return (
-    <label className="flex min-w-0 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-zinc-300 ring-1 ring-white/10">
+    <label className="flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-zinc-600 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10">
       <ArrowDownUp className="h-4 w-4 shrink-0 text-brand-500" />
       <span className="sr-only sm:not-sr-only">Ordenar</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value as SortOption)}
         aria-label="Ordenar lista"
-        className="min-w-0 flex-1 cursor-pointer bg-transparent text-xs font-semibold text-white outline-none [&>option]:bg-graphite-900"
+        className="min-w-0 flex-1 cursor-pointer bg-transparent text-xs font-semibold text-graphite-900 outline-none [&>option]:bg-white dark:text-white dark:[&>option]:bg-graphite-900"
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option} value={option}>{SORT_LABELS[option]}</option>
@@ -123,7 +130,12 @@ export function Select({ tone = 'light', className, ...props }: SelectHTMLAttrib
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <section className={cn('rounded-2xl bg-card p-5 shadow-xl shadow-black/20 ring-1 ring-black/5', className)}>
+    <section
+      className={cn(
+        'rounded-2xl bg-card p-5 shadow-lg shadow-black/5 ring-1 ring-black/5 dark:shadow-xl dark:shadow-black/20',
+        className,
+      )}
+    >
       {children}
     </section>
   )
@@ -153,13 +165,13 @@ export function SearchInput({
 }) {
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full rounded-xl bg-white/10 py-3 pl-10 pr-4 text-sm text-white outline-none ring-1 ring-white/10 transition placeholder:text-zinc-500 focus:ring-brand-500"
+        className="w-full rounded-xl bg-white py-3 pl-10 pr-4 text-sm text-graphite-900 outline-none ring-1 ring-zinc-200 transition placeholder:text-zinc-400 focus:ring-brand-500 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500"
       />
     </div>
   )
@@ -175,7 +187,7 @@ export function Tabs<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div className="flex rounded-xl bg-white/10 p-1" role="tablist">
+    <div className="flex rounded-xl bg-zinc-100 p-1 dark:bg-white/10" role="tablist">
       {items.map((item) => (
         <button
           key={item.value}
@@ -185,7 +197,9 @@ export function Tabs<T extends string>({
           onClick={() => onChange(item.value)}
           className={cn(
             'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition',
-            value === item.value ? 'bg-brand-500 text-white shadow-md' : 'text-zinc-400 hover:text-white',
+            value === item.value
+              ? 'bg-brand-500 text-white shadow-md'
+              : 'text-zinc-500 hover:text-graphite-900 dark:text-zinc-400 dark:hover:text-white',
           )}
         >
           {item.label}
@@ -283,8 +297,8 @@ export function Modal({
 
 export function Loading({ label = 'Carregando...' }: { label?: string }) {
   return (
-    <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-zinc-400">
-      <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-brand-500" />
+    <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-brand-500 dark:border-white/20 dark:border-t-brand-500" />
       {label}
     </div>
   )
@@ -312,8 +326,8 @@ export function PageTitle({ eyebrow, title, subtitle }: { eyebrow?: string; titl
   return (
     <div>
       {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">{eyebrow}</p>}
-      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-zinc-400">{subtitle}</p>}
+      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-graphite-900 sm:text-3xl dark:text-white">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{subtitle}</p>}
     </div>
   )
 }

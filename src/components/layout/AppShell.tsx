@@ -3,15 +3,16 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Bell, CarFront, ClipboardList, Home, LayoutDashboard, Settings } from 'lucide-react'
 import { BrandLogo } from './BrandLogo'
 import { NotificationsPanel } from './NotificationsPanel'
+import { ThemeToggle } from './ThemeToggle'
 import { cn } from '../../lib/cn'
 import { useNotificationStore } from '../../store/notificationStore'
 
 const navItems = [
-  { to: '/app/clientes', label: 'Início', icon: Home },
-  { to: '/app/dashboard', label: 'Painel', icon: LayoutDashboard },
-  { to: '/app/veiculos', label: 'Veículos', icon: CarFront },
-  { to: '/app/checklist', label: 'Checklist', icon: ClipboardList },
-  { to: '/app/configuracoes', label: 'Configurações', icon: Settings },
+  { to: '/app/clientes', label: 'Início', shortLabel: 'Início', icon: Home },
+  { to: '/app/dashboard', label: 'Painel', shortLabel: 'Painel', icon: LayoutDashboard },
+  { to: '/app/veiculos', label: 'Veículos', shortLabel: 'Veículos', icon: CarFront },
+  { to: '/app/checklist', label: 'Checklist', shortLabel: 'Checklist', icon: ClipboardList },
+  { to: '/app/configuracoes', label: 'Configurações', shortLabel: 'Ajustes', icon: Settings },
 ]
 
 export function AppShell() {
@@ -41,20 +42,22 @@ export function AppShell() {
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition',
-      isActive ? 'bg-brand-500/15 text-brand-500' : 'text-zinc-400 hover:bg-white/5 hover:text-white',
+      isActive
+        ? 'bg-brand-500/15 text-brand-500'
+        : 'text-zinc-500 hover:bg-zinc-100 hover:text-graphite-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white',
     )
 
   const bellButton = (label: string) => (
     <button
       type="button"
       onClick={() => setShowNotifications((value) => !value)}
-      className="relative rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+      className="relative rounded-xl p-2 text-zinc-600 transition hover:bg-zinc-100 hover:text-graphite-900 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
       aria-label={label}
       aria-expanded={showNotifications}
     >
       <Bell className="h-5 w-5" />
       {unreadCount > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-graphite-900">
+        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-graphite-900">
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
       )}
@@ -62,9 +65,9 @@ export function AppShell() {
   )
 
   return (
-    <div className="min-h-screen bg-graphite-950 text-white">
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-graphite-900/95 backdrop-blur">
-        <div className="mx-auto hidden h-16 w-full max-w-7xl items-center gap-8 px-6 lg:flex">
+    <div className="min-h-dvh bg-surface text-graphite-900 dark:bg-graphite-950 dark:text-white">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-white/5 dark:bg-graphite-900/95">
+        <div className="mx-auto hidden h-16 w-full max-w-7xl items-center gap-4 px-4 lg:flex xl:gap-8 xl:px-8">
           <BrandLogo />
           <nav className="flex flex-1 items-center gap-1">
             {navItems.map(({ to, label, icon: Icon }) => (
@@ -74,27 +77,38 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          {bellButton('Notificações')}
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            {bellButton('Notificações')}
+          </div>
         </div>
 
-        <div className="mx-auto flex h-14 w-full max-w-lg items-center gap-3 px-4 lg:hidden">
+        <div className="mx-auto flex h-14 w-full max-w-lg items-center gap-2 px-4 lg:hidden">
           {pathname === '/app/clientes' || pathname === '/app/dashboard' ? (
             <>
               <BrandLogo />
-              <div className="ml-auto">{bellButton('Notificações')}</div>
+              <div className="ml-auto flex items-center gap-1">
+                <ThemeToggle />
+                {bellButton('Notificações')}
+              </div>
             </>
           ) : (
             <>
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="-ml-2 rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                className="-ml-2 shrink-0 rounded-xl p-2 text-zinc-600 transition hover:bg-zinc-100 hover:text-graphite-900 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
                 aria-label="Voltar"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
-              <h1 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-white">{title}</h1>
-              {bellButton('Notificações')}
+              <h1 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-graphite-900 dark:text-white">
+                {title}
+              </h1>
+              <div className="flex shrink-0 items-center gap-1">
+                <ThemeToggle />
+                {bellButton('Notificações')}
+              </div>
             </>
           )}
         </div>
@@ -104,21 +118,24 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/5 bg-graphite-900 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.35)] lg:hidden">
-        <div className="mx-auto flex max-w-lg items-center justify-around px-2 py-2">
-          {navItems.map(({ to, label, icon: Icon }) => (
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] dark:border-white/5 dark:bg-graphite-900 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)] lg:hidden">
+        <div className="mx-auto flex w-full max-w-lg items-stretch justify-around px-1 py-1.5">
+          {navItems.map(({ to, shortLabel, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
+              aria-label={label}
               className={({ isActive }) =>
                 cn(
-                  'flex min-w-16 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-semibold transition',
-                  isActive ? 'text-brand-500' : 'text-zinc-500 hover:text-zinc-200',
+                  'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[9px] font-semibold transition',
+                  isActive
+                    ? 'text-brand-500'
+                    : 'text-zinc-500 hover:text-graphite-900 dark:text-zinc-500 dark:hover:text-zinc-200',
                 )
               }
             >
-              <Icon className="h-5 w-5" />
-              {label}
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="w-full truncate text-center">{shortLabel}</span>
             </NavLink>
           ))}
         </div>

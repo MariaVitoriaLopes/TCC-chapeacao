@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CarFront, ChevronDown, ChevronRight, ClipboardList, Plus, UserRound } from 'lucide-react'
 import type { SortOption, Vehicle } from '../../shared/types'
@@ -22,13 +22,15 @@ export function HomePage() {
   const [sort, setSort] = useState<SortOption>('RECENTES')
   const [expandedClientId, setExpandedClientId] = useState<string | null>(null)
   const [vehiclePhotos, setVehiclePhotos] = useState<Record<string, string>>({})
+  const requestedPhotos = useRef(new Set<string>())
 
   useEffect(() => {
     void loadAll()
   }, [loadAll])
 
   const loadVehiclePhoto = async (vehicleId: string, checklistId: string) => {
-    if (vehiclePhotos[vehicleId]) return
+    if (vehiclePhotos[vehicleId] || requestedPhotos.current.has(vehicleId)) return
+    requestedPhotos.current.add(vehicleId)
     try {
       const { checklist } = await api<{ checklist: Checklist }>(`/checklists/${checklistId}`)
       const first = checklist.finalizacao.photos[0]
@@ -36,7 +38,8 @@ export function HomePage() {
         setVehiclePhotos((prev) => ({ ...prev, [vehicleId]: first.dataUrl }))
       }
     } catch {
-      // ignora falha ao carregar foto
+      // Permite tentar novamente em uma próxima abertura.
+      requestedPhotos.current.delete(vehicleId)
     }
   }
 
@@ -252,33 +255,36 @@ export function HomePage() {
                                 <button
                                   type="button"
                                   onClick={() => navigate(`/app/veiculos/${vehicle.id}`)}
-                                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand-500"
+                                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand-500 sm:gap-3"
                                   aria-label={`Abrir veículo ${formatPlate(vehicle.plate)}`}
                                 >
                                   {vehiclePhotos[vehicle.id] ? (
                                     <img
                                       src={vehiclePhotos[vehicle.id]}
                                       alt=""
-                                      className="h-11 w-14 shrink-0 rounded-lg object-cover"
+                                      className="h-10 w-12 shrink-0 rounded-lg object-cover sm:h-11 sm:w-14"
                                     />
                                   ) : (
                                     <img
                                       src="/car-thumb.svg"
                                       alt=""
-                                      className="h-11 w-14 shrink-0 rounded-lg object-cover"
+                                      className="h-10 w-12 shrink-0 rounded-lg object-cover sm:h-11 sm:w-14"
                                     />
                                   )}
-                                  <span className="min-w-0">
+                                  <span className="min-w-0 flex-1">
                                     <span className="block truncate font-mono text-sm font-bold tracking-wider text-graphite-900">
                                       {formatPlate(vehicle.plate)}
                                     </span>
-                                    <span className="block truncate text-xs text-zinc-500">
+                                    <span className="mt-0.5 block truncate text-xs text-zinc-500">
                                       {vehicle.brand} {vehicle.model}
                                     </span>
+                                    {vehicle.status && (
+                                      <span className="mt-1 flex">
+                                        <Badge status={vehicle.status} />
+                                      </span>
+                                    )}
                                   </span>
                                 </button>
-
-                                {vehicle.status && <Badge status={vehicle.status} />}
 
                                 {vehicle.checklistId ? (
                                   <Button
@@ -329,22 +335,38 @@ export function HomePage() {
             <EmptyState title="Nenhum veículo encontrado" description="Busque pela placa, modelo ou nome do cliente." />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {sortedVehicles.map((vehicle) => (
-                <button key={vehicle.id} type="button" onClick={() => navigate(`/app/veiculos/${vehicle.id}`)} className="block text-left">
-                  <Card className="flex h-full items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5">
-                    <img src="/car-thumb.svg" alt="" className="h-14 w-16 shrink-0 rounded-xl object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-mono text-base font-bold tracking-wider text-graphite-900">{vehicle.plate}</p>
-                      <p className="truncate text-sm text-zinc-600">{vehicle.brand} {vehicle.model}</p>
-                      <p className="mt-0.5 truncate text-xs text-zinc-500">{vehicle.clientName}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-2">
-                      {vehicle.status && <Badge status={vehicle.status} />}
-                      <ChevronRight className="h-4 w-4 text-zinc-400" />
-                    </div>
-                  </Card>
-                </button>
-              ))}
+              {sortedVehicles.map((vehicle) => {
+                if (vehicle.checklistId && !vehiclePhotos[vehicle.id]) {
+                  void loadVehiclePhoto(vehicle.id, vehicle.checklistId)
+                }
+                return (
+                  <button
+                    key={vehicle.id}
+                    type="button"
+                    onClick={() => navigate(`/app/veiculos/${vehicle.id}`)}
+                    className="block w-full text-left"
+                  >
+                    <Card className="flex h-full items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:gap-4 sm:p-5">
+                      <img
+                        src={vehiclePhotos[vehicle.id] ?? '/car-thumb.svg'}
+                        alt=""
+                        className="h-12 w-14 shrink-0 rounded-xl object-cover sm:h-14 sm:w-16"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-base font-bold tracking-wider text-graphite-900">
+                          {formatPlate(vehicle.plate)}
+                        </p>
+                        <p className="truncate text-sm text-zinc-600">{vehicle.brand} {vehicle.model}</p>
+                        <p className="mt-0.5 truncate text-xs text-zinc-500">{vehicle.clientName}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        {vehicle.status && <Badge status={vehicle.status} />}
+                        <ChevronRight className="h-4 w-4 text-zinc-400" />
+                      </div>
+                    </Card>
+                  </button>
+                )
+              })}
             </div>
           )}
         </>

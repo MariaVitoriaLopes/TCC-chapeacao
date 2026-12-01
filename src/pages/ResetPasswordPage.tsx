@@ -73,8 +73,11 @@ export function ResetPasswordPage() {
     setBusy(true)
     setError(null)
     try {
-      const message = await resetPassword(token.trim(), password)
-      navigate('/login', { replace: true, state: { message } })
+      const result = await resetPassword(token.trim(), password)
+      navigate('/login', {
+        replace: true,
+        state: { message: [result.message, result.warning].filter(Boolean).join(' ') },
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível redefinir a senha.')
     } finally {
@@ -87,10 +90,10 @@ export function ResetPasswordPage() {
       <div className="w-full max-w-md">
         <div className="mb-7">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500/15 ring-1 ring-brand-500/30">
-            <KeyRound className="h-5 w-5 text-brand-400" />
+            <KeyRound className="h-5 w-5 text-brand-600 dark:text-brand-400" />
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white">Nova senha</h1>
-          <p className="mt-2 text-sm text-zinc-400">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-graphite-900 dark:text-white">Nova senha</h1>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
             {queryToken
               ? account?.email
                 ? `Código válido para ${account.email}. Crie uma nova senha abaixo.`
@@ -100,7 +103,7 @@ export function ResetPasswordPage() {
         </div>
 
         {error && (
-          <p className="mb-5 rounded-xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300 ring-1 ring-red-500/20">{error}</p>
+          <p className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20">{error}</p>
         )}
 
         {!queryToken && !requestSent && (
@@ -127,19 +130,19 @@ export function ResetPasswordPage() {
 
         {!queryToken && requestSent && (
           <div className="space-y-4">
-            <p className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-300 ring-1 ring-emerald-500/20">
+            <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
               Se o e-mail estiver cadastrado, as instruções foram enviadas.
             </p>
             {devCode && (
-              <div className="rounded-xl bg-amber-500/10 p-4 ring-1 ring-amber-500/20">
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">Modo desenvolvimento</p>
-                <p className="mt-1 text-xs text-amber-200">
+              <div className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-500/20">
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">Modo desenvolvimento</p>
+                <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">
                   Código: <strong className="font-mono break-all">{devCode}</strong>
                 </p>
                 <button
                   type="button"
                   onClick={() => setToken(devCode)}
-                  className="mt-2 text-xs font-semibold text-brand-400 hover:text-brand-500"
+                  className="mt-2 text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400"
                 >
                   Usar este código
                 </button>
@@ -203,7 +206,7 @@ export function ResetPasswordPage() {
         <button
           type="button"
           onClick={() => navigate('/login')}
-          className="mt-7 flex items-center gap-2 text-xs font-semibold text-zinc-400 transition hover:text-white"
+          className="mt-7 flex items-center gap-2 text-xs font-semibold text-zinc-600 transition hover:text-graphite-900 dark:text-zinc-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar para o login
         </button>

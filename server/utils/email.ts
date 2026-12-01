@@ -25,28 +25,51 @@ export function hashResetToken(token: string): string {
 }
 
 export function mailConfig() {
-  const endpoint = process.env.EMAIL_API_URL?.trim() ?? ''
   const explicit = process.env.EMAIL_PROVIDER?.trim().toLowerCase()
+  const rawEndpoint = process.env.EMAIL_API_URL?.trim() || process.env.EMAIL_ENDPOINT?.trim() || ''
   const provider: MailProvider =
     explicit === 'resend' || explicit === 'sendgrid' || explicit === 'custom'
       ? explicit
-      : endpoint.includes('resend.com')
+      : rawEndpoint.includes('resend.com')
         ? 'resend'
-        : endpoint.includes('sendgrid.com')
+        : rawEndpoint.includes('sendgrid.com')
           ? 'sendgrid'
           : 'custom'
+
+  // Se o provedor foi escolhido mas a URL não foi informada, usamos o endpoint
+  // oficial dele. Assim basta configurar EMAIL_PROVIDER + a chave no Railway.
+  const endpoint =
+    rawEndpoint ||
+    (explicit === 'resend'
+      ? 'https://api.resend.com'
+      : explicit === 'sendgrid'
+        ? 'https://api.sendgrid.com/v3/mail/send'
+        : '')
 
   return {
     configured: Boolean(endpoint),
     provider,
     from: process.env.EMAIL_FROM || 'TCC Chapeação <nao-responder@chapeacao.com>',
+    endpoint,
   }
+}
+
+/** Aceita o nome genérico e os nomes usados pelos próprios provedores. */
+export function mailApiKey(): string {
+  return (
+    process.env.EMAIL_API_KEY?.trim() ||
+    process.env.RESEND_API_KEY?.trim() ||
+    process.env.SENDGRID_API_KEY?.trim() ||
+    ''
+  )
 }
 
 function resolveEndpoint(endpoint: string, provider: MailProvider): string {
   const base = endpoint.replace(/\/+$/, '')
   // Erro comum: configurar apenas a raiz da API da Resend, sem /emails.
   if (provider === 'resend' && !/\/emails$/i.test(base)) return `${base}/emails`
+  // SendGrid também precisa do caminho completo /v3/mail/send.
+  if (provider === 'sendgrid' && !/\/v3\/mail\/send$/i.test(base)) return `${base}/v3/mail/send`
   return base
 }
 
@@ -56,8 +79,24 @@ function parseFrom(from: string): { email: string; name?: string } {
   return { email: match[2], name: match[1] || undefined }
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char,
+  )
+}
+
+/** Converte o texto puro em um HTML simples, seguro e com links clicáveis. */
+function textToHtml(text: string): string {
+  const linked = escapeHtml(text).replace(
+    /(https?:\/\/[^\s<]+)/g,
+    '<a href="$1" style="color:#f06000;font-weight:600">$1</a>',
+  )
+  return `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#18181b;max-width:560px;margin:0 auto;padding:24px">${linked.replace(/\n/g, '<br>')}</div>`
+}
+
 function buildBody(input: MailInput, provider: MailProvider, from: string): Record<string, unknown> {
-  const html = input.html ?? `<p>${input.text.replace(/\n/g, '<br>')}</p>`
+  const html = input.html ?? textToHtml(input.text)
 
   if (provider === 'sendgrid') {
     const sender = parseFrom(from)
@@ -78,7 +117,7 @@ function buildBody(input: MailInput, provider: MailProvider, from: string): Reco
 
 function requestHeaders(): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  const key = process.env.EMAIL_API_KEY?.trim()
+  const key = mailApiKey()
   if (key) {
     const name = process.env.EMAIL_API_KEY_HEADER?.trim() || 'Authorization'
     headers[name] = name.toLowerCase() === 'authorization' ? `Bearer ${key}` : key
@@ -99,21 +138,28 @@ function requestHeaders(): Record<string, string> {
  * Falhas reais são devolvidas em `error` para não fingir que o e-mail foi enviado.
  */
 export async function sendMail(input: MailInput): Promise<MailResult> {
-  const { configured, provider, from } = mailConfig()
+  const { configured, provider, from, endpoint } = mailConfig()
 
   if (!configured) {
+    // Em produção nunca registramos códigos/links no log: apenas falhamos de forma explícita.
+    if (process.env.NODE_ENV === 'production') {
+      console.error(`[EMAIL] Envio não configurado; mensagem para ${input.to} não enviada.`)
+      return { delivered: false, dev: false, provider: 'none', error: 'envio de e-mail não configurado no servidor' }
+    }
+
     console.log(`[EMAIL · modo dev] Para: ${input.to}`)
     console.log(`[EMAIL · modo dev] Assunto: ${input.subject}`)
     console.log(`[EMAIL · modo dev] ${input.text}`)
     return { delivered: false, dev: true, provider: 'dev' }
   }
 
-  const endpoint = resolveEndpoint(process.env.EMAIL_API_URL!.trim(), provider)
+  const target = resolveEndpoint(endpoint, provider)
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(target, {
       method: 'POST',
       headers: requestHeaders(),
       body: JSON.stringify(buildBody(input, provider, from)),
+      signal: AbortSignal.timeout(Number(process.env.EMAIL_TIMEOUT_MS) || 15_000),
     })
 
     if (!response.ok) {
@@ -124,7 +170,7 @@ export async function sendMail(input: MailInput): Promise<MailResult> {
     return { delivered: true, dev: false, provider }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.error(`[EMAIL] Falha ao enviar via ${provider} (${endpoint}):`, message)
+    console.error(`[EMAIL] Falha ao enviar via ${provider} (${target}):`, message)
     return { delivered: false, dev: false, error: message, provider }
   }
 }

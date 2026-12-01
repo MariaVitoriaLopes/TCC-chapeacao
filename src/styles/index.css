@@ -1,17 +1,29 @@
 @import "tailwindcss";
 
+/* O tema é controlado pela classe `.dark` no <html>, alternada pelo app. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-graphite-950: #0a0a0b;
   --color-graphite-900: #141416;
   --color-graphite-800: #242428;
   --color-graphite-700: #35353a;
-  --color-surface: #f0f0f0;
+  --color-surface: #f0f0f1;
   --color-card: #ffffff;
   --color-brand-400: #ff7d1f;
   --color-brand-500: #f06000;
   --color-brand-600: #d65400;
   --color-brand-100: #ffe8d9;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 html,
@@ -22,10 +34,16 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-graphite-950);
-  color: #ffffff;
+  background: var(--color-surface);
+  color: var(--color-graphite-900);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+html.dark body {
+  background: var(--color-graphite-950);
+  color: #ffffff;
 }
 
 button,
@@ -33,6 +51,16 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+/* Rolagem discreta em ambos os temas. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(161 161 170 / 0.45) transparent;
+}
+
+html.dark * {
+  scrollbar-color: rgb(82 82 91 / 0.65) transparent;
 }
 
 ::selection {

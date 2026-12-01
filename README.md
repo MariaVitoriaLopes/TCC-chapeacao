@@ -11,17 +11,17 @@ Web app responsivo (React + Vite + Tailwind CSS) com API Node/Express e SQLite p
 - **Checklist em 3 etapas** com salvamento parcial:
   1. Recebimento — nome do cliente, contato, observação/reclamação.
   2. Informações do veículo — placa, marca, modelo, km, nível de combustível.
-  3. Finalização — fotos dos 4 cantos, galeria de fotos extras (card expansível) e assinatura do cliente e do responsável.
+  3. Finalização — fotos dos 4 cantos (tirar com a câmera ou anexar da galeria), fotos extras recolhíveis e assinatura do cliente e do responsável. A assinatura do cliente já vem com o nome informado na etapa 1.
 - Status: `Desmontagem`, `Chapeação`, `Preparação`, `Pintura`, `Mecânica`, `Montagem`, `Lavagem`, `Em espera`, `Finalizado` — selecionáveis a qualquer momento no checklist e usados nos filtros/contadores. `Finalizado` marca o serviço concluído e preenche a data de conclusão.
 - **Salvamento real**: `Próximo`, `Voltar`, `Salvar`, `Salvar e sair`, clique nas etapas e autosave gravam no banco via API. É possível saltar entre as 3 etapas e continuar depois, mesmo com só nome/telefone/observação e sem veículo cadastrado; ao reabrir, o rascunho volta exatamente como foi deixado.
 - **Máscaras e placeholders**: telefone `(49) 99999-0000`, placa Mercosul/antiga e KM com separador de milhar, todos com exemplos claros.
 - **Notificações reais** no sino do cabeçalho: eventos de checklist, nova senha e seed; marcação individual/total como lida e feedback visual.
 - **Redefinição de senha por e-mail**: `Esqueceu sua senha?` envia código/link válido por 30 minutos; em Configurações há troca de senha por e-mail.
 - **Alteração de e-mail verificada**: o código é enviado para o novo endereço e a troca só é aplicada após confirmação (token válido por 30 minutos).
-- **Envio de e-mail diagnosticável**: Configurações mostra se há provedor configurado (`real` ou `dev`) e tem botão **Enviar e-mail de teste**. Sem `EMAIL_API_URL`, os códigos aparecem na tela e no console da API; com provedor configurado, falhas reais aparecem com a mensagem do servidor.
+- **Envio de e-mail diagnosticável**: Configurações mostra se há provedor configurado (`real` ou `dev`) e tem botão **Enviar e-mail de teste**. Em desenvolvimento, sem `EMAIL_API_URL`, os códigos aparecem na tela e no console da API. Em produção, o código nunca é exposto nem gravado nos logs: se o envio falhar, a troca é recusada com a mensagem do servidor. Depois de redefinir/trocar a senha ou confirmar um novo e-mail, o app também envia avisos de confirmação para os endereços envolvidos; se o aviso falhar, a alteração é mantida e o app mostra um alerta.
 - **Configurações**: conta, troca de senha, alteração de e-mail, envio de e-mail, notificações, PWA/instalação e logout, organizadas em seções.
 
-A interface foi ajustada para o layout de referência: fundo grafite, cards claros, destaques em laranja `#F06000`, logo TCC Chapeação, banner/miniaturas de carro em SVG inspiradas na referência, stepper de 3 etapas e navegação com Início, Painel, Veículos, Checklist e Configurações. O layout é mobile-first e se expande em colunas no desktop.
+A interface foi ajustada para o layout de referência: fundo grafite, cards claros, destaques em laranja `#F06000`, logo TCC Chapeação, banner/miniaturas de carro em SVG inspiradas na referência, stepper de 3 etapas e navegação com Início, Painel, Veículos, Checklist e Configurações. O layout é mobile-first e se expande em colunas no desktop. O **modo claro/escuro** pode ser alternado pelo botão do cabeçalho ou em Configurações → Aparência; a preferência fica salva no dispositivo (`localStorage`). Os cards continuam claros nos dois temas e os heros escuros são mantidos como acento visual.
 
 ## Como rodar
 
@@ -93,22 +93,49 @@ A saúde do serviço pode ser conferida em `GET /api/health`.
 | Variável | Default | Descrição |
 | --- | --- | --- |
 | `PORT` | `3001` | Porta da API/servidor estático |
-| `JWT_SECRET` | valor de dev | **Obrigatório trocar em produção** |
+| `JWT_SECRET` | valor de dev | **Obrigatório e forte em produção** (o servidor não inicia sem ele) |
 | `NODE_ENV` | — | Em produção, falha de envio real não devolve código ao cliente |
-| `COOKIE_SECURE` | `false` | Force `true` se o cookie precisar ser `Secure` (o proxy HTTPS é detectado automaticamente) |
+| `COOKIE_SECURE` | `auto` | Em produção/HTTPS o cookie de sessão é `Secure` automaticamente. `COOKIE_SECURE=false` desativa (para testar em HTTP local); `true` força. Também aceita o apelido `COOKIE_SEGURO`. |
 | `EMAIL_PROVIDER` | auto | `resend`, `sendgrid` ou `custom` (detectado pela URL se omitido) |
-| `EMAIL_API_URL` | — | Endpoint HTTP do provedor. Com Resend, informe `https://api.resend.com` (o `/emails` é adicionado automaticamente) |
-| `EMAIL_API_KEY` | — | Chave enviada como `Authorization: Bearer ...` (ou no cabeçalho definido abaixo) |
+| `EMAIL_API_URL` | derivado | Endpoint HTTP do provedor. Com Resend, informe `https://api.resend.com` (o `/emails` é adicionado automaticamente). Se omitida e `EMAIL_PROVIDER` for `resend`/`sendgrid`, usa o endpoint oficial |
+| `EMAIL_API_KEY` | — | Chave enviada como `Authorization: Bearer ...` (ou no cabeçalho definido abaixo). Também aceita `RESEND_API_KEY` e `SENDGRID_API_KEY` |
 | `EMAIL_API_KEY_HEADER` | `Authorization` | Nome do cabeçalho da chave em provedores customizados |
 | `EMAIL_API_HEADERS` | — | JSON com cabeçalhos extras, ex.: `{"X-Client":"tcc-chapeacao"}` |
 | `EMAIL_FROM` | `TCC Chapeação <nao-responder@chapeacao.com>` | Remetente; no SendGrid o nome e o e-mail são separados automaticamente |
+| `EMAIL_TIMEOUT_MS` | `15000` | Tempo máximo de espera do provedor por envio |
 | `PUBLIC_APP_URL` | — | URL pública usada no link de redefinição; se vazia, usa a origem da requisição |
 
-Sem `EMAIL_API_URL`, nenhum e-mail é enviado: os códigos são exibidos na tela e no console da API (modo desenvolvimento). Para receber e-mails de verdade, configure as variáveis acima no servidor e use **Configurações → Envio de e-mail → Enviar e-mail de teste** para confirmar. Se o envio falhar, a resposta informa o erro retornado pelo provedor (ex.: `HTTP 401 ...`). Exemplo com Resend: `EMAIL_PROVIDER=resend`, `EMAIL_API_URL=https://api.resend.com`, `EMAIL_API_KEY=re_...` e `EMAIL_FROM` com um domínio verificado.
+Em desenvolvimento, sem `EMAIL_API_URL`, nenhum e-mail é enviado: os códigos são exibidos na tela e no console da API. **Em produção, configure o envio obrigatoriamente** — sem provedor, recuperação/troca de senha e troca de e-mail retornam erro em vez de expor códigos, e nenhum código é gravado nos logs. Para validar, use **Configurações → Envio de e-mail → Enviar e-mail de teste**. Se o envio falhar, a resposta informa o erro retornado pelo provedor (ex.: `HTTP 401 ...`). Exemplo com Resend: `EMAIL_PROVIDER=resend`, `EMAIL_API_URL=https://api.resend.com`, `EMAIL_API_KEY=re_...` e `EMAIL_FROM` com um domínio verificado.
+
+#### Variáveis no Railway
+
+Em **Railway → seu serviço → Variables**, use exatamente estes nomes:
+
+```env
+NODE_ENV=production
+JWT_SECRET=uma-chave-longa-e-aleatoria
+PUBLIC_APP_URL=https://seu-app.up.railway.app
+EMAIL_PROVIDER=resend
+EMAIL_API_URL=https://api.resend.com
+EMAIL_API_KEY=re_sua_chave_da_resend
+EMAIL_FROM=TCC Chapeação <nao-responder@seudominio-verificado.com>
+# opcionais
+EMAIL_TIMEOUT_MS=15000
+COOKIE_SECURE=true
+```
+
+- `EMAIL_API_KEY` é a chave do Resend (`re_...`), enviada como `Authorization: Bearer ...`. O código também aceita o nome `RESEND_API_KEY` (ou `SENDGRID_API_KEY`).
+- `EMAIL_API_URL` é a base `https://api.resend.com`; o servidor acrescenta `/emails`. Se você omitir a URL e definir `EMAIL_PROVIDER=resend`, o endpoint oficial é usado automaticamente.
+- `EMAIL_FROM` precisa usar um domínio verificado na Resend.
+- `PORT` é definido pela Railway; não precisa configurar.
 
 ## Observações para produção
 
-- Use HTTPS (a plataforma já fornece). O cookie `Secure` é ativado automaticamente quando a requisição chega via `x-forwarded-proto: https`; `COOKIE_SECURE=true` força o comportamento.
+- Defina um `JWT_SECRET` forte e exclusivo: com `NODE_ENV=production` o servidor não inicia sem essa variável.
+- Configure `EMAIL_API_URL`, `EMAIL_API_KEY` e `EMAIL_FROM` com um domínio verificado. Sem isso, as trocas de senha/e-mail falham de forma explícita.
+- Use HTTPS (a plataforma já fornece). O cookie `Secure` é ativado automaticamente em produção ou via `x-forwarded-proto: https`; `COOKIE_SECURE=true` força e `COOKIE_SECURE=false` desativa (teste local em HTTP).
+- A sessão dura **7 dias e é renovada a cada acesso** (`GET /api/auth/me` reemite o cookie): o usuário só precisa logar de novo após 7 dias sem abrir o app.
 - Fotos e assinaturas são gravadas como BLOB no SQLite; para volumes maiores, migre para Postgres/armazenamento de objetos.
+- Fotos são reduzidas no navegador antes do envio (máximo de 8 MB por imagem na API), mas o banco cresce rapidamente com muitas fotos — planeje backup e espaço em disco.
 - Se quiser Postgres gerenciado (Neon/Supabase), a camada de acesso está concentrada em `server/db/` e nos módulos de `server/modules/`.
 - Defina `PUBLIC_APP_URL` com o domínio público da aplicação para que o link de redefinição aponte para o frontend correto.

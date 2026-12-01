@@ -10,14 +10,18 @@ import {
   KeyRound,
   LogOut,
   Mail,
+  Monitor,
+  Moon,
   Send,
   ShieldCheck,
+  Sun,
   UserRound,
   Wifi,
 } from 'lucide-react'
 import type { Notification } from '../../shared/types'
 import { useAuthStore, type MailStatus } from '../store/authStore'
 import { useNotificationStore } from '../store/notificationStore'
+import { useThemeStore, type ThemeMode } from '../store/themeStore'
 import { cn } from '../lib/cn'
 import { formatDateTime } from '../lib/format'
 import { Button, Card, Field, Input, PageTitle, SectionTitle } from '../components/ui'
@@ -28,6 +32,12 @@ interface InstallPromptEvent extends Event {
 }
 
 type Feedback = { kind: 'success' | 'error' | 'info'; text: string }
+
+const themeOptions: Array<{ value: ThemeMode; label: string; hint: string; icon: typeof Sun }> = [
+  { value: 'light', label: 'Claro', hint: 'Fundo claro', icon: Sun },
+  { value: 'dark', label: 'Escuro', hint: 'Fundo grafite', icon: Moon },
+  { value: 'system', label: 'Sistema', hint: 'Segue o aparelho', icon: Monitor },
+]
 
 function notificationIcon(type: Notification['type']) {
   if (type === 'SUCCESS') return <Check className="h-4 w-4 text-emerald-600" />
@@ -46,6 +56,8 @@ export function SettingsPage() {
   const getMailStatus = useAuthStore((state) => state.getMailStatus)
   const sendTestEmail = useAuthStore((state) => state.sendTestEmail)
   const { notifications, unreadCount, load, markRead, markAll } = useNotificationStore()
+  const themeMode = useThemeStore((state) => state.mode)
+  const setThemeMode = useThemeStore((state) => state.setMode)
 
   const [leaving, setLeaving] = useState(false)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
@@ -115,8 +127,11 @@ export function SettingsPage() {
     setSecurityBusy(true)
     setFeedback(null)
     try {
-      const message = await confirmPasswordChange(code.trim(), password)
-      setFeedback({ kind: 'success', text: message })
+      const result = await confirmPasswordChange(code.trim(), password)
+      setFeedback({
+        kind: result.warning ? 'info' : 'success',
+        text: [result.message, result.warning].filter(Boolean).join(' '),
+      })
       setCode('')
       setPassword('')
       setConfirmPassword('')
@@ -149,8 +164,11 @@ export function SettingsPage() {
     setEmailBusy(true)
     setEmailFeedback(null)
     try {
-      const message = await confirmEmailChange(emailCode.trim(), newEmail.trim())
-      setEmailFeedback({ kind: 'success', text: message })
+      const result = await confirmEmailChange(emailCode.trim(), newEmail.trim())
+      setEmailFeedback({
+        kind: result.warning ? 'info' : 'success',
+        text: [result.message, result.warning].filter(Boolean).join(' '),
+      })
       setEmailSent(false)
       setEmailCode('')
       setEmailDevCode('')
@@ -187,6 +205,36 @@ export function SettingsPage() {
       <PageTitle eyebrow="Preferências" title="Configurações" subtitle="Conta, segurança, notificações e instalação do aplicativo." />
 
       <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="space-y-4 lg:col-span-2">
+          <SectionTitle icon={Sun} title="Aparência" />
+          <p className="text-sm text-zinc-600">
+            Escolha entre o modo claro e o escuro. A preferência fica salva neste dispositivo.
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {themeOptions.map(({ value, label, hint, icon: Icon }) => {
+              const active = themeMode === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setThemeMode(value)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex min-w-0 flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition',
+                    active
+                      ? 'border-brand-500 bg-brand-100/60 text-brand-700 ring-1 ring-brand-500/30'
+                      : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50',
+                  )}
+                >
+                  <Icon className={cn('h-4 w-4', active ? 'text-brand-600' : 'text-zinc-400')} />
+                  <span className="text-xs font-bold">{label}</span>
+                  <span className="text-[10px] leading-tight text-zinc-500">{hint}</span>
+                </button>
+              )
+            })}
+          </div>
+        </Card>
+
         <Card className="space-y-4">
           <SectionTitle icon={UserRound} title="Conta" />
           <div className="flex items-center gap-3">
@@ -207,7 +255,7 @@ export function SettingsPage() {
         <Card className="space-y-4">
           <SectionTitle icon={KeyRound} title="Trocar senha por e-mail" />
           <p className="text-sm text-zinc-600">
-            Enviaremos um código de 30 minutos para <strong>{user?.email}</strong>. Depois, digite o código e a nova senha.
+            Enviaremos um código de 30 minutos para <strong className="break-all">{user?.email}</strong>. Depois, digite o código e a nova senha.
           </p>
 
           {feedback && (
@@ -268,7 +316,7 @@ export function SettingsPage() {
         <Card className="space-y-4 lg:col-span-2">
           <SectionTitle icon={Mail} title="Alterar e-mail" />
           <p className="text-sm text-zinc-600">
-            E-mail atual: <strong>{user?.email}</strong>. Enviaremos um código de 30 minutos para o novo endereço; a troca só é concluída após a confirmação.
+            E-mail atual: <strong className="break-all">{user?.email}</strong>. Enviaremos um código de 30 minutos para o novo endereço; a troca só é concluída após a confirmação.
           </p>
 
           {emailFeedback && (
@@ -343,7 +391,7 @@ export function SettingsPage() {
               mailStatus.mode === 'real' ? (
                 <>Envio real ativo via <strong>{mailStatus.provider}</strong>.</>
               ) : (
-                <>Provedor não configurado: os códigos aparecem na tela e no console da API (<strong>modo desenvolvimento</strong>).</>
+                <>Provedor não configurado: em desenvolvimento, os códigos aparecem na tela e no console da API. Em produção, configure o envio antes de publicar.</>
               )
             ) : (
               'Verificando a configuração de e-mail...'

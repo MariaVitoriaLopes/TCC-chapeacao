@@ -336,8 +336,12 @@ checklistsRouter.patch('/:id', (req, res) => {
 
 checklistsRouter.post('/:id/photos', (req, res) => {
   const parsed = photoSchema.safeParse(req.body)
-  if (!parsed.success || !getRow(req.params.id)) {
-    res.status(400).json({ message: 'Foto inválida ou checklist não encontrado.' })
+  if (!parsed.success) {
+    res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Foto inválida.' })
+    return
+  }
+  if (!getRow(req.params.id)) {
+    res.status(404).json({ message: 'Checklist não encontrado.' })
     return
   }
 
@@ -371,8 +375,12 @@ checklistsRouter.delete('/:id/photos/:photoId', (req, res) => {
 
 checklistsRouter.post('/:id/signatures', (req, res) => {
   const parsed = signatureSchema.safeParse(req.body)
-  if (!parsed.success || !getRow(req.params.id)) {
-    res.status(400).json({ message: 'Assinatura inválida ou checklist não encontrado.' })
+  if (!parsed.success) {
+    res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Assinatura inválida.' })
+    return
+  }
+  if (!getRow(req.params.id)) {
+    res.status(404).json({ message: 'Checklist não encontrado.' })
     return
   }
 

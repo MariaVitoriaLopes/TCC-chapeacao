@@ -5,20 +5,39 @@ import { Button, Field, Input } from '../ui'
 
 export function SignaturePad({
   title,
+  defaultName,
   existing,
   onSave,
 }: {
   title: string
+  /** Nome já preenchido automaticamente (ex.: cliente da etapa de recebimento). */
+  defaultName?: string
   existing?: ChecklistSignature
   onSave: (dataUrl: string, signerName: string) => Promise<void>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
   const hasStroke = useRef(false)
+  const defaultNameRef = useRef(defaultName ?? '')
   const [editing, setEditing] = useState(!existing)
-  const [name, setName] = useState(existing?.signerName ?? '')
+  const [name, setName] = useState(existing?.signerName ?? defaultName ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Acompanha o nome digitado no primeiro checklist sem sobrescrever um nome
+  // que o usuário tenha alterado manualmente.
+  useEffect(() => {
+    const nextDefault = defaultName ?? ''
+    const previousDefault = defaultNameRef.current
+    defaultNameRef.current = nextDefault
+    if (existing) return
+
+    setName((current) => {
+      const value = current ?? ''
+      if (!value.trim() || value === previousDefault) return nextDefault
+      return value
+    })
+  }, [defaultName, existing])
 
   useEffect(() => {
     if (!editing) return
@@ -125,7 +144,10 @@ export function SignaturePad({
             onPointerLeave={stop}
             className="h-36 w-full touch-none rounded-xl border border-dashed border-zinc-300 bg-white"
           />
-          <Field label="Nome do assinante">
+          <Field
+            label="Nome do assinante"
+            hint={defaultName ? 'Preenchido automaticamente com o nome do cliente. Ajuste apenas se necessário.' : undefined}
+          >
             <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nome completo" />
           </Field>
           <div className="flex gap-2">

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Plus } from 'lucide-react'
 import { CHECKLIST_STATUSES, type Checklist, type ChecklistStatus, type SortOption } from '../../shared/types'
 import { useDataStore } from '../store/dataStore'
 import { sortItems } from '../lib/sort'
-import { Badge, Button, Card, EmptyState, Loading, SearchInput, SortSelect } from '../components/ui'
+import { Badge, Button, Card, EmptyState, Loading, PageTitle, SearchInput, SortSelect } from '../components/ui'
 import { statusLabel } from '../lib/status'
 import { cn } from '../lib/cn'
 import { api } from '../lib/api'
@@ -24,13 +24,15 @@ export function VehiclesPage() {
   )
   const [sort, setSort] = useState<SortOption>('RECENTES')
   const [vehiclePhotos, setVehiclePhotos] = useState<Record<string, string>>({})
+  const requestedPhotos = useRef(new Set<string>())
 
   useEffect(() => {
     void loadAll()
   }, [loadAll])
 
   const loadVehiclePhoto = async (vehicleId: string, checklistId: string) => {
-    if (vehiclePhotos[vehicleId]) return
+    if (vehiclePhotos[vehicleId] || requestedPhotos.current.has(vehicleId)) return
+    requestedPhotos.current.add(vehicleId)
     try {
       const { checklist } = await api<{ checklist: Checklist }>(`/checklists/${checklistId}`)
       const first = checklist.finalizacao.photos[0]
@@ -38,7 +40,7 @@ export function VehiclesPage() {
         setVehiclePhotos((prev) => ({ ...prev, [vehicleId]: first.dataUrl }))
       }
     } catch {
-      // ignora falha ao carregar foto
+      requestedPhotos.current.delete(vehicleId)
     }
   }
 
@@ -76,7 +78,7 @@ export function VehiclesPage() {
 
   return (
     <div className="space-y-5 lg:space-y-7">
-      <p className="text-sm text-zinc-400">Gerencie o status dos veículos na oficina.</p>
+      <PageTitle eyebrow="Oficina" title="Veículos" subtitle="Gerencie o status dos veículos na oficina." />
 
       <Button className="w-full sm:max-w-xs" onClick={() => navigate('/app/checklist')}>
         <Plus className="h-4 w-4" strokeWidth={2.5} />
@@ -98,7 +100,7 @@ export function VehiclesPage() {
               'shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition',
               filter === status
                 ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
-                : 'bg-white/10 text-zinc-300 ring-1 ring-white/10 hover:text-white',
+                : 'bg-white text-zinc-600 shadow-sm ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-white/10 dark:text-zinc-300 dark:shadow-none dark:ring-white/10 dark:hover:text-white',
             )}
           >
             {status === 'TODOS' ? `Todos (${counters.TODOS})` : statusLabel[status]}
@@ -123,16 +125,12 @@ export function VehiclesPage() {
                 }
                 return (
                   <button key={vehicle.id} type="button" onClick={() => navigate(`/app/veiculos/${vehicle.id}`)} className="block w-full text-left">
-                    <Card className="flex h-full items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5">
-                      {vehiclePhotos[vehicle.id] ? (
-                        <img
-                          src={vehiclePhotos[vehicle.id]}
-                          alt=""
-                          className="h-14 w-16 shrink-0 rounded-xl object-cover"
-                        />
-                      ) : (
-                        <img src="/car-thumb.svg" alt="" className="h-14 w-16 shrink-0 rounded-xl object-cover" />
-                      )}
+                    <Card className="flex h-full items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:gap-4 sm:p-5">
+                      <img
+                        src={vehiclePhotos[vehicle.id] ?? '/car-thumb.svg'}
+                        alt=""
+                        className="h-12 w-14 shrink-0 rounded-xl object-cover sm:h-14 sm:w-16"
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="font-mono text-base font-bold tracking-wider text-graphite-900">{vehicle.plate}</p>
                         <p className="truncate text-sm text-zinc-600">{vehicle.brand} {vehicle.model}</p>

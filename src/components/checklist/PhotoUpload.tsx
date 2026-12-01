@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { ImagePlus, LoaderCircle, Plus, Trash2 } from 'lucide-react'
+import { Camera, LoaderCircle, Paperclip, Trash2 } from 'lucide-react'
 import type { Checklist, ChecklistPhoto, PhotoCorner } from '../../../shared/types'
 import { fileToDataUrl } from '../../lib/image'
 import { useDataStore } from '../../store/dataStore'
@@ -25,7 +25,8 @@ export function PhotoUpload({
   placeholderSrc?: string
   onUploaded: (checklist: Checklist) => void
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const attachRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -60,20 +61,33 @@ export function PhotoUpload({
     }
   }
 
+  const actionClass =
+    'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[9px] font-bold leading-none transition disabled:opacity-60'
+
   return (
     <div className="space-y-2">
       <p className="truncate text-[10px] font-semibold text-zinc-600 sm:text-xs">{cornerLabels[corner]}</p>
+
+      {/* Um input abre a câmera do celular; o outro abre a galeria/arquivos. */}
       <input
-        ref={inputRef}
+        ref={cameraRef}
         type="file"
         accept="image/*"
         capture="environment"
         className="hidden"
         onChange={(event) => void handleFile(event)}
       />
+      <input
+        ref={attachRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => void handleFile(event)}
+      />
+
       <div
         className={cn(
-          'relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-zinc-50',
+          'relative flex aspect-[4/5] flex-col overflow-hidden rounded-xl border-2 border-dashed bg-zinc-50',
           photo ? 'border-brand-500/40' : 'border-zinc-300',
         )}
       >
@@ -89,27 +103,62 @@ export function PhotoUpload({
             >
               <Trash2 className="h-4 w-4" />
             </button>
+            <div className="absolute inset-x-1.5 bottom-1.5 grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                disabled={busy}
+                className={cn(actionClass, 'bg-black/65 text-white hover:bg-black/80')}
+                aria-label={`Tirar nova foto ${cornerLabels[corner]}`}
+              >
+                <Camera className="h-4 w-4" /> Tirar
+              </button>
+              <button
+                type="button"
+                onClick={() => attachRef.current?.click()}
+                disabled={busy}
+                className={cn(actionClass, 'bg-black/65 text-white hover:bg-black/80')}
+                aria-label={`Anexar nova foto ${cornerLabels[corner]}`}
+              >
+                <Paperclip className="h-4 w-4" /> Anexar
+              </button>
+            </div>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={busy}
-            className="relative flex h-full w-full flex-col items-center justify-center gap-1 text-zinc-500 transition hover:text-brand-500"
-          >
+          <>
             {placeholderSrc && (
-              <img src={placeholderSrc} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+              <img src={placeholderSrc} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
             )}
-            <span className="relative">
-              {busy ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-            </span>
-            <span className="relative text-[10px] font-semibold">{busy ? 'Enviando...' : 'Adicionar foto'}</span>
-            {!busy && (
-              <span className="absolute bottom-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-white shadow-md">
-                <Plus className="h-3.5 w-3.5" strokeWidth={3} />
-              </span>
-            )}
-          </button>
+            <div className="relative flex flex-1 flex-col items-center justify-center gap-1 px-2 text-center text-zinc-500">
+              <Camera className="h-6 w-6 text-brand-500" strokeWidth={1.8} />
+              <span className="text-[10px] font-semibold">Sem foto</span>
+            </div>
+            <div className="relative grid w-full grid-cols-2 gap-1.5 p-2">
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                disabled={busy}
+                className={cn(actionClass, 'bg-brand-500 text-white hover:bg-brand-600')}
+              >
+                <Camera className="h-4 w-4" /> Câmera
+              </button>
+              <button
+                type="button"
+                onClick={() => attachRef.current?.click()}
+                disabled={busy}
+                className={cn(actionClass, 'bg-white text-zinc-700 ring-1 ring-zinc-200 hover:bg-zinc-100')}
+              >
+                <Paperclip className="h-4 w-4" /> Anexar
+              </button>
+            </div>
+          </>
+        )}
+
+        {busy && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55 text-white">
+            <LoaderCircle className="h-5 w-5 animate-spin" />
+            <span className="text-[10px] font-semibold">Enviando...</span>
+          </div>
         )}
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}

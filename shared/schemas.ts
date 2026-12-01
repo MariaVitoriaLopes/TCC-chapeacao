@@ -62,14 +62,23 @@ export const patchChecklistSchema = z.object({
 })
 
 export const photoSchema = z.object({
-  corner: z.enum(['FRONTAL_ESQUERDA', 'FRONTAL_DIREITA', 'TRASEIRA_ESQUERDA', 'TRASEIRA_DIREITA']).optional(),
-  dataUrl: z.string().startsWith('data:image/', 'Imagem inválida'),
+  // `null` é usado pelas fotos extras (sem canto). Aceitamos null e ausência.
+  corner: z
+    .enum(['FRONTAL_ESQUERDA', 'FRONTAL_DIREITA', 'TRASEIRA_ESQUERDA', 'TRASEIRA_DIREITA'])
+    .nullish(),
+  dataUrl: z
+    .string()
+    .startsWith('data:image/', 'Imagem inválida')
+    .max(8_000_000, 'Imagem muito grande. Use uma foto de até 8 MB.'),
 })
 
 export const signatureSchema = z.object({
   kind: z.enum(['CLIENTE', 'RESPONSAVEL']),
   signerName: z.string().trim().min(1, 'Informe o nome do assinante'),
-  dataUrl: z.string().startsWith('data:image/', 'Assinatura inválida'),
+  dataUrl: z
+    .string()
+    .startsWith('data:image/', 'Assinatura inválida')
+    .max(2_000_000, 'Assinatura muito grande.'),
 })
 
 export const forgotPasswordSchema = z.object({

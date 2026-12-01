@@ -19,21 +19,23 @@ import {
 } from '../../shared/types'
 import { useDataStore } from '../store/dataStore'
 import { formatKm, formatPhone, formatPlate, parseNumber } from '../lib/masks'
-import { fuelLabel, statusDarkClass, statusLabel } from '../lib/status'
+import { fuelLabel, statusLabel } from '../lib/status'
 import {
+  Badge,
   Button,
   Card,
   Field,
   Input,
   Loading,
   MaskedInput,
+  PageTitle,
   SectionTitle,
   Select,
   Stepper,
   Textarea,
 } from '../components/ui'
+import { ExtraPhotos } from '../components/checklist/ExtraPhotos'
 import { PhotoUpload } from '../components/checklist/PhotoUpload'
-import { PhotoGallery } from '../components/checklist/PhotoGallery'
 import { SignaturePad } from '../components/checklist/SignaturePad'
 
 type Step = 1 | 2 | 3
@@ -267,23 +269,26 @@ export function ChecklistPage() {
 
   return (
     <div className="space-y-5 lg:space-y-7">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-zinc-400">
-            Salve e continue quando quiser — clique nas etapas acima para ir a qualquer parte.
-          </p>
-          {id && <p className="mt-1 text-xs text-zinc-500">Checklist #{id.slice(0, 8)}</p>}
-        </div>
+      <PageTitle
+        eyebrow="Atendimento"
+        title={id ? 'Checklist' : 'Novo checklist'}
+        subtitle="Salve e continue quando quiser — clique nas etapas acima para ir a qualquer parte."
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          {id ? `Checklist #${id.slice(0, 8)}` : 'Preencha as etapas abaixo.'}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           {saving && <span className="text-[11px] font-semibold text-brand-500">Salvando...</span>}
-          {checklist && <BadgeLoose status={checklist.status} />}
+          {checklist && <Badge status={checklist.status} />}
           {checklist && (
-            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
               Status
               <select
                 value={checklist.status}
                 onChange={(event) => void saveStep(step, false, event.target.value as ChecklistStatus)}
-                className="rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold text-white outline-none ring-1 ring-white/10 [&>option]:bg-graphite-900"
+                className="rounded-lg bg-white px-2 py-1.5 text-[11px] font-semibold text-graphite-900 outline-none ring-1 ring-zinc-200 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:[&>option]:bg-graphite-900"
                 aria-label="Alterar status do checklist"
               >
                 {CHECKLIST_STATUSES.map((status) => (
@@ -300,7 +305,7 @@ export function ChecklistPage() {
       </div>
 
       {error && (
-        <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300 ring-1 ring-red-500/20">{error}</p>
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20">{error}</p>
       )}
 
       {step === 1 && (
@@ -337,7 +342,7 @@ export function ChecklistPage() {
                 <Button type="button" variant="secondary" onClick={() => void saveStep(1, false)} disabled={saving}>
                   <Save className="h-3.5 w-3.5" /> Salvar
                 </Button>
-                <Button type="button" variant="ghost" className="text-zinc-400 hover:text-brand-500" onClick={() => void saveStep(1, true)} disabled={saving}>
+                <Button type="button" variant="ghost" className="text-zinc-600 hover:text-brand-500" onClick={() => void saveStep(1, true)} disabled={saving}>
                   <Save className="h-3.5 w-3.5" /> Salvar e sair
                 </Button>
               </div>
@@ -401,11 +406,11 @@ export function ChecklistPage() {
                 </Select>
               </Field>
             </div>
-            <div className="flex gap-3 pt-1">
-              <Button type="button" variant="outline" className="flex-1" onClick={() => void saveStep(1, false)} disabled={saving}>
+            <div className="grid gap-3 pt-1 min-[420px]:grid-cols-2">
+              <Button type="button" variant="outline" onClick={() => void saveStep(1, false)} disabled={saving}>
                 <ArrowLeft className="h-4 w-4" /> Voltar
               </Button>
-              <Button type="submit" className="flex-1" disabled={saving}>
+              <Button type="submit" disabled={saving}>
                 Próximo <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
@@ -413,7 +418,7 @@ export function ChecklistPage() {
               <Button type="button" variant="secondary" onClick={() => void saveStep(2, false)} disabled={saving}>
                 <Save className="h-3.5 w-3.5" /> Salvar
               </Button>
-              <Button type="button" variant="ghost" className="text-zinc-400 hover:text-brand-500" onClick={() => void saveStep(2, true)} disabled={saving}>
+              <Button type="button" variant="ghost" className="text-zinc-600 hover:text-brand-500" onClick={() => void saveStep(2, true)} disabled={saving}>
                 <Save className="h-3.5 w-3.5" /> Salvar e sair
               </Button>
             </div>
@@ -437,7 +442,7 @@ export function ChecklistPage() {
             <div className="space-y-5">
               <Card className="space-y-4">
                 <SectionTitle icon={Camera} title="Fotos dos 4 Cantos" />
-                <div className="grid grid-cols-4 gap-2 sm:gap-3">
+                <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-4">
                   {PHOTO_CORNERS.map((corner) => (
                     <PhotoUpload
                       key={corner}
@@ -454,7 +459,7 @@ export function ChecklistPage() {
                 </p>
               </Card>
 
-              <PhotoGallery
+              <ExtraPhotos
                 checklistId={checklist.id}
                 photos={checklist.finalizacao.photos}
                 onUploaded={setChecklist}
@@ -465,6 +470,7 @@ export function ChecklistPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <SignaturePad
                     title="Assinatura do cliente"
+                    defaultName={checklist.recebimento.clientName}
                     existing={checklist.finalizacao.signatures.find((item) => item.kind === 'CLIENTE')}
                     onSave={(dataUrl, signerName) =>
                       saveSignature(checklist.id, 'CLIENTE', signerName, dataUrl).then(setChecklist)
@@ -480,11 +486,11 @@ export function ChecklistPage() {
                 </div>
               </Card>
 
-              <div className="flex gap-3">
-                <Button type="button" variant="outline" className="flex-1" onClick={() => void saveStep(2, false)} disabled={saving}>
+              <div className="grid gap-3 min-[420px]:grid-cols-2">
+                <Button type="button" variant="outline" onClick={() => void saveStep(2, false)} disabled={saving}>
                   <ArrowLeft className="h-4 w-4" /> Voltar
                 </Button>
-                <Button type="button" className="flex-1" onClick={() => void finish()} disabled={saving}>
+                <Button type="button" onClick={() => void finish()} disabled={saving}>
                   <CheckCircle2 className="h-4 w-4" /> Finalizar Checklist
                 </Button>
               </div>
@@ -492,7 +498,7 @@ export function ChecklistPage() {
                 <Button type="button" variant="secondary" onClick={() => void saveStep(3, false)} disabled={saving}>
                   <Save className="h-3.5 w-3.5" /> Salvar
                 </Button>
-                <Button type="button" variant="ghost" className="text-zinc-400 hover:text-brand-500" onClick={() => void step3Exit()} disabled={saving}>
+                <Button type="button" variant="ghost" className="text-zinc-600 hover:text-brand-500" onClick={() => void step3Exit()} disabled={saving}>
                   <Save className="h-3.5 w-3.5" /> Salvar e sair
                 </Button>
               </div>
@@ -510,10 +516,3 @@ export function ChecklistPage() {
   )
 }
 
-function BadgeLoose({ status }: { status: ChecklistStatus }) {
-  return (
-    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${statusDarkClass[status]}`}>
-      {statusLabel[status]}
-    </span>
-  )
-}

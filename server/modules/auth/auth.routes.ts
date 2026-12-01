@@ -11,7 +11,7 @@ import {
 } from '../../../shared/schemas'
 import { db } from '../../db/connection'
 import { requireAuth } from '../../middleware/auth'
-import { COOKIE_NAME, sessionCookieOptions, signToken } from '../../utils/auth'
+import { COOKIE_NAME, refreshSessionCookie, sessionCookieOptions, signToken } from '../../utils/auth'
 import {
   generateResetToken,
   hashResetToken,
@@ -42,15 +42,36 @@ function publicUser(user: UserRow) {
   return { id: user.id, name: user.name, email: user.email, role: user.role }
 }
 
-/** Sem provedor configurado (ou fora de produção), o código é devolvido para testar o fluxo. */
+/**
+ * Sem provedor configurado, o código só é devolvido fora de produção.
+ * Em produção, nunca expomos código/link na resposta — falhamos de forma clara.
+ */
 function devFallback(mail: MailResult): boolean {
-  return !mail.delivered && (!process.env.EMAIL_API_URL?.trim() || process.env.NODE_ENV !== 'production')
+  return process.env.NODE_ENV !== 'production' && !mail.delivered && !mailConfig().configured
 }
 
 function mailFailure(res: import('express').Response, mail: MailResult): void {
+  const notConfigured = mail.dev || mail.provider === 'none'
+  const detail = notConfigured
+    ? 'o envio de e-mail não está configurado neste servidor'
+    : `${mail.provider ?? 'email'}: ${mail.error ?? 'falha desconhecida'}`
   res.status(502).json({
-    message: `Não foi possível enviar o e-mail (${mail.provider ?? 'email'}): ${mail.error ?? 'falha desconhecida'}. Verifique EMAIL_API_URL, EMAIL_API_KEY e EMAIL_FROM no servidor.`,
+    message: `Não foi possível enviar o e-mail (${detail}). Verifique EMAIL_API_URL, EMAIL_API_KEY e EMAIL_FROM no servidor.`,
   })
+}
+
+/**
+ * Aviso após uma alteração de conta. Uma falha de e-mail não desfaz a alteração já salva,
+ * mas devolve uma mensagem para o app informar o usuário em vez de confirmar em silêncio.
+ */
+async function sendAccountNotice(to: string, subject: string, text: string): Promise<string | null> {
+  const mail = await sendMail({ to, subject, text })
+  // Em desenvolvimento sem provedor o aviso não é enviado de propósito; não é uma falha.
+  if (mail.delivered || mail.dev) return null
+
+  const detail = mail.error ?? 'falha desconhecida'
+  console.error(`[EMAIL] Falha ao enviar "${subject}" para ${to}:`, detail)
+  return `A alteração foi salva, mas o e-mail de aviso não pôde ser enviado (${detail}).`
 }
 
 /** URL base para o link do e-mail: PUBLIC_APP_URL ou a origem da requisição (proxy-aware). */
@@ -128,6 +149,8 @@ authRouter.post('/logout', (req, res) => {
 })
 
 authRouter.get('/me', requireAuth, (req, res) => {
+  // Renova a sessão a cada abertura do app: só expira após 7 dias sem acesso.
+  refreshSessionCookie(req, res, req.authUser!.id)
   res.json({ user: req.authUser })
 })
 
@@ -187,7 +210,7 @@ authRouter.post('/verify-reset-token', (req, res) => {
   res.json({ ok: true, email: user?.email ?? '', name: user?.name ?? '' })
 })
 
-authRouter.post('/reset-password', (req, res) => {
+authRouter.post('/reset-password', async (req, res) => {
   const parsed = resetPasswordSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe o código e a nova senha (mínimo 6 caracteres).' })
@@ -217,6 +240,18 @@ authRouter.post('/reset-password', (req, res) => {
     path: options.path,
   })
 
+  const account = db
+    .prepare('SELECT name, email FROM users WHERE id = ?')
+    .get(record.user_id) as { name: string; email: string } | undefined
+
+  const warning = account
+    ? await sendAccountNotice(
+        account.email,
+        'Senha redefinida — TCC Chapeação',
+        `Olá, ${account.name}! A senha da sua conta TCC Chapeação foi redefinida com sucesso. Se não foi você, procure o administrador imediatamente.`,
+      )
+    : null
+
   notify({
     title: 'Senha alterada',
     body: 'Sua senha foi redefinida com sucesso. Se não foi você, procure o administrador.',
@@ -224,7 +259,11 @@ authRouter.post('/reset-password', (req, res) => {
     userId: record.user_id,
   })
 
-  res.json({ ok: true, message: 'Senha redefinida com sucesso. Entre novamente para continuar.' })
+  res.json({
+    ok: true,
+    message: 'Senha redefinida com sucesso. Entre novamente para continuar.',
+    ...(warning ? { warning } : {}),
+  })
 })
 
 authRouter.post('/request-password-change', requireAuth, async (req, res) => {
@@ -256,7 +295,7 @@ authRouter.post('/request-password-change', requireAuth, async (req, res) => {
   })
 })
 
-authRouter.post('/confirm-password-change', requireAuth, (req, res) => {
+authRouter.post('/confirm-password-change', requireAuth, async (req, res) => {
   const parsed = changePasswordConfirmSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe o código e a nova senha (mínimo 6 caracteres).' })
@@ -278,6 +317,18 @@ authRouter.post('/confirm-password-change', requireAuth, (req, res) => {
   })
   save()
 
+  const account = db
+    .prepare('SELECT name, email FROM users WHERE id = ?')
+    .get(record.user_id) as { name: string; email: string } | undefined
+
+  const warning = account
+    ? await sendAccountNotice(
+        account.email,
+        'Senha alterada — TCC Chapeação',
+        `Olá, ${account.name}! A senha da sua conta TCC Chapeação foi alterada com sucesso. Se não foi você, procure o administrador imediatamente.`,
+      )
+    : null
+
   notify({
     title: 'Senha alterada',
     body: 'A senha da sua conta foi trocada com sucesso.',
@@ -285,7 +336,11 @@ authRouter.post('/confirm-password-change', requireAuth, (req, res) => {
     userId: record.user_id,
   })
 
-  res.json({ ok: true, message: 'Senha trocada com sucesso.' })
+  res.json({
+    ok: true,
+    message: 'Senha trocada com sucesso.',
+    ...(warning ? { warning } : {}),
+  })
 })
 
 authRouter.post('/request-email-change', requireAuth, async (req, res) => {
@@ -350,7 +405,7 @@ authRouter.post('/verify-email-change-token', (req, res) => {
   res.json({ ok: true, email: record.new_email ?? '' })
 })
 
-authRouter.post('/confirm-email-change', requireAuth, (req, res) => {
+authRouter.post('/confirm-email-change', requireAuth, async (req, res) => {
   const parsed = confirmEmailChangeSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe o código e o novo e-mail.' })
@@ -371,11 +426,34 @@ authRouter.post('/confirm-email-change', requireAuth, (req, res) => {
     return
   }
 
+  const previous = db
+    .prepare('SELECT name, email FROM users WHERE id = ?')
+    .get(req.authUser!.id) as { name: string; email: string } | undefined
+
   const save = db.transaction(() => {
     db.prepare('UPDATE users SET email = ? WHERE id = ?').run(parsed.data.email, req.authUser!.id)
     db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(new Date().toISOString(), record.id)
   })
   save()
+
+  // Confirma no novo endereço e avisa o endereço antigo (proteção contra troca indevida).
+  const notices = await Promise.all([
+    sendAccountNotice(
+      parsed.data.email,
+      'Novo e-mail confirmado — TCC Chapeação',
+      `Olá, ${previous?.name ?? 'cliente'}! O e-mail ${parsed.data.email} foi confirmado como novo endereço de acesso à sua conta TCC Chapeação.`,
+    ),
+    ...(previous
+      ? [
+          sendAccountNotice(
+            previous.email,
+            'E-mail da conta alterado — TCC Chapeação',
+            `Olá, ${previous.name}! O e-mail da sua conta TCC Chapeação foi alterado para ${parsed.data.email}. Se não foi você, procure o administrador imediatamente.`,
+          ),
+        ]
+      : []),
+  ])
+  const warning = notices.find((item): item is string => Boolean(item)) ?? null
 
   notify({
     title: 'E-mail alterado',
@@ -385,7 +463,12 @@ authRouter.post('/confirm-email-change', requireAuth, (req, res) => {
   })
 
   const updated = findUserByEmail(parsed.data.email)
-  res.json({ ok: true, message: 'E-mail alterado com sucesso.', user: updated ? publicUser(updated) : undefined })
+  res.json({
+    ok: true,
+    message: 'E-mail alterado com sucesso.',
+    user: updated ? publicUser(updated) : undefined,
+    ...(warning ? { warning } : {}),
+  })
 })
 
 authRouter.get('/mail-status', requireAuth, (_req, res) => {

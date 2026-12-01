@@ -159,7 +159,11 @@ export function VehicleDetailsPage() {
         </div>
       </div>
 
-      {error && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300 ring-1 ring-red-500/20">{error}</p>}
+      {error && (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20">
+          {error}
+        </p>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="space-y-3">
@@ -189,11 +193,11 @@ export function VehicleDetailsPage() {
         </Card>
       </div>
 
-      <div className="flex gap-3">
-        <Button variant="outline" className="flex-1" onClick={() => setEditing(true)}>
+      <div className="grid gap-3 min-[420px]:grid-cols-2">
+        <Button variant="outline" onClick={() => setEditing(true)}>
           <Pencil className="h-4 w-4" /> Editar
         </Button>
-        <Button className="flex-1" onClick={() => void continueChecklist()} disabled={busy}>
+        <Button onClick={() => void continueChecklist()} disabled={busy}>
           <Play className="h-4 w-4" /> Continuar Checklist
         </Button>
       </div>

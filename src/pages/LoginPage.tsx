@@ -69,12 +69,12 @@ export function LoginPage() {
     <AuthLayout>
       <div className="w-full max-w-md">
         <div className="mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Bem-vindo!</h1>
-          <p className="mt-2 text-sm text-zinc-400">Acesse sua conta para continuar</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-graphite-900 dark:text-white">Bem-vindo!</h1>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Acesse sua conta para continuar</p>
         </div>
 
         {flash && (
-          <p className="mb-5 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-300 ring-1 ring-emerald-500/20">
+          <p className="mb-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
             {flash}
           </p>
         )}
@@ -107,7 +107,7 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-zinc-500 transition hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-zinc-500 transition hover:text-graphite-900 dark:hover:text-white"
                 aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -125,14 +125,14 @@ export function LoginPage() {
                 setForgotError(null)
                 setForgotOpen(true)
               }}
-              className="text-xs font-medium text-brand-400 hover:text-brand-500"
+              className="text-xs font-medium text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-500"
             >
               Esqueceu sua senha?
             </button>
           </div>
 
           {error && (
-            <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300 ring-1 ring-red-500/20">{error}</p>
+            <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20">{error}</p>
           )}
 
           <Button type="submit" className="w-full">
@@ -141,22 +141,22 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <div className="mt-8 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10">
+        <div className="mt-8 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-zinc-200 dark:bg-white/5 dark:shadow-none dark:ring-white/10">
           <button
             type="button"
             onClick={() => setShowDemo((value) => !value)}
-            className="flex w-full items-center gap-2 font-semibold text-brand-400 hover:text-brand-500"
+            className="flex w-full items-center gap-2 font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-500"
           >
             <UserRound className="h-4 w-4" />
             {showDemo ? 'Ocultar' : 'Ver'} credenciais de demonstração
           </button>
           {showDemo && (
-            <div className="mt-3 space-y-1 text-zinc-400">
-              <p><span className="font-medium text-zinc-300">Usuário:</span> admin@chapeacao.com</p>
-              <p><span className="font-medium text-zinc-300">Senha:</span> 123456</p>
+            <div className="mt-3 space-y-1 text-zinc-600 dark:text-zinc-400">
+              <p><span className="font-medium text-zinc-800 dark:text-zinc-300">Usuário:</span> admin@chapeacao.com</p>
+              <p><span className="font-medium text-zinc-800 dark:text-zinc-300">Senha:</span> 123456</p>
               <button
                 type="button"
-                className="mt-3 text-xs font-semibold text-brand-400 hover:text-brand-500"
+                className="mt-3 text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-500"
                 onClick={() => {
                   setValue('email', 'admin@chapeacao.com')
                   setValue('password', '123456')

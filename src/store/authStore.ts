@@ -13,6 +13,11 @@ interface EmailChangeResult {
   devCode?: string
 }
 
+interface AccountChangeResult {
+  message: string
+  warning?: string
+}
+
 export interface MailStatus {
   configured: boolean
   provider: 'resend' | 'sendgrid' | 'custom'
@@ -35,12 +40,12 @@ interface AuthState {
   logout: () => Promise<void>
   clearError: () => void
   forgotPassword: (email: string) => Promise<PasswordRequestResult>
-  resetPassword: (token: string, password: string) => Promise<string>
+  resetPassword: (token: string, password: string) => Promise<AccountChangeResult>
   requestPasswordChange: () => Promise<PasswordRequestResult>
-  confirmPasswordChange: (code: string, password: string) => Promise<string>
+  confirmPasswordChange: (code: string, password: string) => Promise<AccountChangeResult>
   requestEmailChange: (email: string) => Promise<EmailChangeResult>
   verifyEmailChangeToken: (code: string) => Promise<string>
-  confirmEmailChange: (code: string, email: string) => Promise<string>
+  confirmEmailChange: (code: string, email: string) => Promise<AccountChangeResult>
   getMailStatus: () => Promise<MailStatus>
   sendTestEmail: () => Promise<TestEmailResult>
 }
@@ -105,11 +110,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   resetPassword: async (token, password) => {
-    const data = await api<{ message?: string }>('/auth/reset-password', {
+    const data = await api<{ message?: string; warning?: string }>('/auth/reset-password', {
       method: 'POST',
       body: JSON.stringify({ token, password }),
     })
-    return data.message || 'Senha redefinida com sucesso.'
+    return {
+      message: data.message || 'Senha redefinida com sucesso.',
+      warning: data.warning,
+    }
   },
 
   requestPasswordChange: async () => {
@@ -120,11 +128,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   confirmPasswordChange: async (code, password) => {
-    const data = await api<{ message?: string }>('/auth/confirm-password-change', {
+    const data = await api<{ message?: string; warning?: string }>('/auth/confirm-password-change', {
       method: 'POST',
       body: JSON.stringify({ code, password }),
     })
-    return data.message || 'Senha trocada com sucesso.'
+    return {
+      message: data.message || 'Senha trocada com sucesso.',
+      warning: data.warning,
+    }
   },
 
   requestEmailChange: async (email) => {
@@ -144,12 +155,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   confirmEmailChange: async (code, email) => {
-    const data = await api<{ message?: string; user?: User }>('/auth/confirm-email-change', {
+    const data = await api<{ message?: string; user?: User; warning?: string }>('/auth/confirm-email-change', {
       method: 'POST',
       body: JSON.stringify({ code, email }),
     })
     if (data.user) set({ user: data.user })
-    return data.message || 'E-mail alterado com sucesso.'
+    return {
+      message: data.message || 'E-mail alterado com sucesso.',
+      warning: data.warning,
+    }
   },
 
   getMailStatus: async () => {

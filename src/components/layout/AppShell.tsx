@@ -57,7 +57,7 @@ export function AppShell() {
     >
       <Bell className="h-5 w-5" />
       {unreadCount > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-graphite-900">
+        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-graphite-900">
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
       )}

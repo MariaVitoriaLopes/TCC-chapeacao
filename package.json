@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts",
     "seed": "tsx server/db/seed.ts",
+    "db:reset": "tsx server/db/reset.ts",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

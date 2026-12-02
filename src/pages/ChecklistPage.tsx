@@ -300,7 +300,7 @@ export function ChecklistPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-graphite-900 px-4 py-5 shadow-lg shadow-black/20 ring-1 ring-white/5 sm:px-6">
+      <div className="rounded-2xl bg-card px-4 py-5 shadow-lg shadow-black/5 ring-1 ring-black/5 dark:shadow-black/20 dark:ring-white/10 sm:px-6">
         <Stepper current={step} onStepClick={(target) => { if (target !== step) void saveStep(target as Step, false) }} />
       </div>
 

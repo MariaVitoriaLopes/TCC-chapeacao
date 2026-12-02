@@ -15,15 +15,15 @@ export const statusBadgeClass: Record<ChecklistStatus, string> = {
 }
 
 export const statusDarkClass: Record<ChecklistStatus, string> = {
-  DESMONTAGEM: 'bg-orange-500/15 text-orange-300 ring-orange-500/30',
-  CHAPEACAO: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
-  PREPARACAO: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30',
-  PINTURA: 'bg-violet-500/15 text-violet-300 ring-violet-500/30',
-  MECANICA: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
-  MONTAGEM: 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/30',
-  LAVAGEM: 'bg-teal-500/15 text-teal-300 ring-teal-500/30',
-  EM_ESPERA: 'bg-zinc-700 text-zinc-200 ring-zinc-500/30',
-  FINALIZADO: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
+  DESMONTAGEM: 'dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30',
+  CHAPEACAO: 'dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
+  PREPARACAO: 'dark:bg-yellow-500/15 dark:text-yellow-300 dark:ring-yellow-500/30',
+  PINTURA: 'dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30',
+  MECANICA: 'dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
+  MONTAGEM: 'dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+  LAVAGEM: 'dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30',
+  EM_ESPERA: 'dark:bg-zinc-700 dark:text-zinc-200 dark:ring-zinc-500/30',
+  FINALIZADO: 'dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
 }
 
 export const statusDotClass: Record<ChecklistStatus, string> = {

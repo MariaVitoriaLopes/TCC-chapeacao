@@ -3,7 +3,7 @@ import { ArrowDownUp, Check, Search, X } from 'lucide-react'
 import type { ChecklistStatus, SortOption } from '../../../shared/types'
 import { cn } from '../../lib/cn'
 import { SORT_LABELS, SORT_OPTIONS } from '../../lib/sort'
-import { statusBadgeClass, statusLabel } from '../../lib/status'
+import { statusBadgeClass, statusDarkClass, statusLabel } from '../../lib/status'
 
 type Tone = 'light' | 'dark'
 
@@ -134,7 +134,7 @@ export function Card({ className, children }: { className?: string; children: Re
       className={cn(
         // `min-w-0` impede que um card dentro de grid force a coluna a crescer
         // além da tela (grid items usam min-width:auto por padrão).
-        'min-w-0 rounded-2xl bg-card p-5 shadow-lg shadow-black/5 ring-1 ring-black/5 dark:shadow-xl dark:shadow-black/20',
+        'min-w-0 rounded-2xl bg-card p-5 shadow-lg shadow-black/5 ring-1 ring-black/5 dark:shadow-xl dark:shadow-black/20 dark:ring-white/10',
         className,
       )}
     >
@@ -149,6 +149,7 @@ export function Badge({ status }: { status: ChecklistStatus }) {
       className={cn(
         'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset',
         statusBadgeClass[status],
+        statusDarkClass[status],
       )}
     >
       {statusLabel[status]}
@@ -216,7 +217,7 @@ export function Stepper({ current, onStepClick }: { current: number; onStepClick
 
   return (
     <div className="relative flex items-start justify-between">
-      <div className="absolute left-[16%] right-[16%] top-3 h-0.5 bg-white/15" />
+      <div className="absolute left-[16%] right-[16%] top-3 h-0.5 bg-zinc-200 dark:bg-white/15" />
       <div
         className="absolute left-[16%] top-3 h-0.5 bg-emerald-500 transition-all"
         style={{ width: `${((current - 1) / 2) * 68}%` }}
@@ -234,13 +235,17 @@ export function Stepper({ current, onStepClick }: { current: number; onStepClick
             aria-label={`Ir para etapa ${n}: ${label}`}
             className={cn(
               'relative z-10 flex flex-1 flex-col items-center gap-1.5 rounded-lg py-1 transition',
-              onStepClick && 'cursor-pointer hover:bg-white/5',
+              onStepClick && 'cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/5',
             )}
           >
             <span
               className={cn(
                 'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold',
-                done ? 'bg-emerald-500 text-white' : active ? 'bg-brand-600 text-white' : 'bg-zinc-700 text-zinc-400',
+                done
+                  ? 'bg-emerald-500 text-white'
+                  : active
+                    ? 'bg-brand-600 text-white'
+                    : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300',
               )}
             >
               {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : n}
@@ -248,7 +253,11 @@ export function Stepper({ current, onStepClick }: { current: number; onStepClick
             <span
               className={cn(
                 'text-[10px] font-medium',
-                active ? 'font-semibold text-white' : done ? 'text-emerald-400' : 'text-zinc-500',
+                active
+                  ? 'font-semibold text-graphite-900 dark:text-white'
+                  : done
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-zinc-500 dark:text-zinc-400',
               )}
             >
               {label}

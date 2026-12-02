@@ -54,19 +54,19 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5 lg:space-y-7">
-      <section className="relative overflow-hidden rounded-2xl bg-graphite-900 p-5 shadow-xl shadow-black/25 ring-1 ring-white/5 sm:p-7">
+      <section className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-xl shadow-black/10 ring-1 ring-black/5 dark:bg-graphite-900 dark:shadow-black/25 dark:ring-white/5 sm:p-7">
         <img
           src="/car-banner.svg"
           alt=""
-          className="absolute inset-y-0 right-0 h-full w-2/3 object-cover object-right opacity-75"
+          className="absolute inset-y-0 right-0 hidden h-full w-2/3 object-cover object-right opacity-75 dark:block"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-graphite-900 via-graphite-900/85 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white/85 to-transparent dark:from-graphite-900 dark:via-graphite-900/85" />
         <div className="relative max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">Visão geral</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-500">Visão geral</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-graphite-900 dark:text-white sm:text-3xl">
             Olá, {user?.name.split(' ')[0]}!
           </h1>
-          <p className="mt-1 text-sm text-zinc-300">
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
             {activeVehicles.length} {activeVehicles.length === 1 ? 'veículo na oficina' : 'veículos na oficina'} agora · {counts.FINALIZADO} finalizados.
           </p>
         </div>

@@ -25,6 +25,9 @@ html {
 
 html.dark {
   color-scheme: dark;
+  /* Superfícies acompanham o tema: cards deixam de ser brancos no modo escuro. */
+  --color-surface: #0a0a0b;
+  --color-card: #17171a;
 }
 
 html,
@@ -67,4 +70,150 @@ html.dark * {
 ::selection {
   background: var(--color-brand-500);
   color: white;
+}
+
+/*
+ * Adaptação central do modo escuro.
+ * Várias telas usam utilitários claros fixos (bg-white, text-graphite-900,
+ * border-zinc-200...). Estas regras, fora de @layer, dão o equivalente escuro
+ * sem precisar repetir `dark:` em cada elemento. Elementos que precisam ser
+ * brancos de verdade (canvas/assinatura) usam a classe `keep-white`.
+ */
+html.dark .bg-white:not(.keep-white):not([class*="bg-white/"]) {
+  background-color: var(--color-card);
+}
+
+html.dark .bg-zinc-50 {
+  background-color: #1c1c1f;
+}
+
+html.dark .bg-zinc-100 {
+  background-color: #242428;
+}
+
+html.dark .bg-zinc-200 {
+  background-color: #303035;
+}
+
+html.dark .bg-brand-100 {
+  background-color: rgb(240 96 0 / 0.16);
+}
+
+html.dark .bg-brand-100\/40 {
+  background-color: rgb(240 96 0 / 0.12);
+}
+
+html.dark .bg-brand-100\/60 {
+  background-color: rgb(240 96 0 / 0.18);
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgb(16 185 129 / 0.1);
+}
+
+html.dark .bg-emerald-100 {
+  background-color: rgb(16 185 129 / 0.16);
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgb(245 158 11 / 0.1);
+}
+
+html.dark .bg-amber-100 {
+  background-color: rgb(245 158 11 / 0.16);
+}
+
+html.dark .bg-red-50 {
+  background-color: rgb(239 68 68 / 0.1);
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgb(14 165 233 / 0.1);
+}
+
+html.dark .text-graphite-950,
+html.dark .text-graphite-900,
+html.dark .text-graphite-800 {
+  color: #f4f4f5;
+}
+
+html.dark .text-zinc-800 {
+  color: #e4e4e7;
+}
+
+html.dark .text-zinc-700 {
+  color: #d4d4d8;
+}
+
+html.dark .text-zinc-600,
+html.dark .text-zinc-500 {
+  color: #a1a1aa;
+}
+
+html.dark .text-brand-700 {
+  color: var(--color-brand-400);
+}
+
+html.dark .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+html.dark .text-emerald-600 {
+  color: #34d399;
+}
+
+html.dark .text-red-700 {
+  color: #fca5a5;
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-700 {
+  color: #fcd34d;
+}
+
+html.dark .text-sky-700 {
+  color: #7dd3fc;
+}
+
+html.dark .border-zinc-100,
+html.dark .border-zinc-200,
+html.dark .border-zinc-300 {
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+html.dark .ring-zinc-100,
+html.dark .ring-zinc-200,
+html.dark .ring-zinc-300,
+html.dark .ring-black\/5,
+html.dark .ring-black\/10 {
+  --tw-ring-color: rgb(255 255 255 / 0.09);
+}
+
+html.dark .divide-zinc-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(255 255 255 / 0.08);
+}
+
+html.dark .bg-zinc-50\/70 {
+  background-color: rgb(255 255 255 / 0.04);
+}
+
+html.dark .hover\:bg-zinc-50:hover {
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+html.dark .hover\:bg-zinc-50\/70:hover {
+  background-color: rgb(255 255 255 / 0.05);
+}
+
+html.dark .hover\:bg-zinc-100:hover {
+  background-color: rgb(255 255 255 / 0.1);
+}
+
+html.dark .hover\:bg-brand-100:hover {
+  background-color: rgb(240 96 0 / 0.18);
+}
+
+html.dark .hover\:bg-brand-100\/60:hover {
+  background-color: rgb(240 96 0 / 0.2);
 }

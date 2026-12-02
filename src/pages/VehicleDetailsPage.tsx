@@ -135,25 +135,25 @@ export function VehicleDetailsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-2xl bg-graphite-900 p-5 shadow-xl shadow-black/30 ring-1 ring-white/5 sm:p-7">
+      <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-xl shadow-black/10 ring-1 ring-black/5 dark:bg-graphite-900 dark:shadow-black/30 dark:ring-white/5 sm:p-7">
         {vehiclePhoto ? (
           <img
             src={vehiclePhoto}
             alt=""
-            className="absolute inset-y-0 right-0 h-full w-3/5 object-cover object-center opacity-90"
+            className="absolute inset-y-0 right-0 hidden h-full w-3/5 object-cover object-center opacity-90 dark:block"
           />
         ) : (
           <img
             src="/car-detail.svg"
             alt=""
-            className="absolute inset-y-0 right-0 h-full w-3/5 object-cover object-center opacity-80"
+            className="absolute inset-y-0 right-0 hidden h-full w-3/5 object-cover object-center opacity-80 dark:block"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-graphite-900 via-graphite-900/85 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-transparent dark:from-graphite-900 dark:via-graphite-900/85" />
         <div className="relative flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-2xl font-extrabold tracking-wider text-white sm:text-3xl">{vehicle.plate}</p>
-            <p className="mt-1 text-sm text-zinc-300">{vehicle.brand} {vehicle.model}</p>
+            <p className="font-mono text-2xl font-extrabold tracking-wider text-graphite-900 dark:text-white sm:text-3xl">{vehicle.plate}</p>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{vehicle.brand} {vehicle.model}</p>
           </div>
           {vehicle.status && <Badge status={vehicle.status} />}
         </div>

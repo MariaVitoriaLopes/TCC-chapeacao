@@ -126,7 +126,7 @@ export function SignaturePad({
 
       {existing && !editing ? (
         <div className="space-y-3">
-          <img src={existing.dataUrl} alt={`Assinatura de ${existing.signerName}`} className="h-32 w-full rounded-xl bg-white object-contain p-2" />
+          <img src={existing.dataUrl} alt={`Assinatura de ${existing.signerName}`} className="keep-white h-32 w-full rounded-xl bg-white object-contain p-2" />
           <p className="text-xs text-zinc-500">{existing.signerName}</p>
           <Button type="button" variant="secondary" size="sm" onClick={() => { setEditing(true); setName(existing.signerName) }}>
             <PenLine className="h-3.5 w-3.5" /> Assinar novamente
@@ -142,7 +142,7 @@ export function SignaturePad({
             onPointerMove={move}
             onPointerUp={stop}
             onPointerLeave={stop}
-            className="h-36 w-full touch-none rounded-xl border border-dashed border-zinc-300 bg-white"
+            className="keep-white h-36 w-full touch-none rounded-xl border border-dashed border-zinc-300 bg-white"
           />
           <Field
             label="Nome do assinante"

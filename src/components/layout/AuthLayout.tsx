@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { CarFront } from 'lucide-react'
 import { BrandLogo } from './BrandLogo'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -29,9 +28,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <div className="hidden flex-col items-start lg:flex">
-          <CarFront className="h-14 w-14 text-brand-500" strokeWidth={1.3} />
-          <p className="mt-3 text-5xl font-extrabold tracking-wide text-graphite-900 dark:text-white">TCC</p>
-          <p className="mt-1 text-lg font-semibold uppercase tracking-[0.32em] text-brand-500">Chapeação</p>
+          <BrandLogo className="h-16 w-auto lg:h-20" />
           <h2 className="mt-10 max-w-md text-3xl font-extrabold leading-tight text-graphite-900 dark:text-white">
             Checklist de chapecação, direto na palma da mão.
           </h2>

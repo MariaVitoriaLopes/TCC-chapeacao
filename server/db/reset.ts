@@ -3,25 +3,26 @@ import { db, newId, now } from './connection'
 import { migrate } from './migrate'
 
 /**
- * Limpeza operacional + contas de acesso.
- * Remove clientes, veículos, checklists, fotos, assinaturas, notificações e
- * códigos de recuperação. Mantém apenas o administrador demo e as contas
- * abaixo, todas com a senha definida em PASSWORD.
+ * Contas de acesso + limpeza operacional.
  *
- * Uso: npm run db:reset
+ * - `npm run db:reset` limpa clientes, veículos, checklists, fotos,
+ *   assinaturas, notificações e códigos de recuperação, mantendo apenas o
+ *   administrador demo e as contas abaixo.
+ * - `npm run db:accounts` apenas cria/atualiza as contas abaixo, sem apagar
+ *   nenhum dado operacional.
  */
 const PASSWORD = 'Chapeacao123@'
 
 const ACCOUNTS = [
-  { name: 'Fernando Karvat', email: 'fkarvat@gmail.com' },
+  { name: 'Fran Karvat', email: 'fkarvat@gmail.com' },
   { name: 'Arthur Crepaldi', email: 'arthurcrepaldi2017@gmail.com' },
-  { name: 'Arthur Galetti', email: 'arthosgaletti@hotmail.com' },
+  { name: 'Arthos Galetti', email: 'arthosgaletti@hotmail.com' },
 ]
 
 const ADMIN_EMAIL = 'admin@chapeacao.com'
 const KEEP_EMAILS = [ADMIN_EMAIL, ...ACCOUNTS.map((account) => account.email)]
 
-export function resetSystemData(): void {
+export function resetSystemData({ accountsOnly = false } = {}): void {
   migrate()
 
   const createdAt = now()
@@ -39,19 +40,21 @@ export function resetSystemData(): void {
   const placeholders = KEEP_EMAILS.map(() => '?').join(', ')
 
   const run = db.transaction(() => {
-    // Dados operacionais: a ordem respeita as chaves estrangeiras.
-    db.exec(`
-      DELETE FROM checklist_photos;
-      DELETE FROM signatures;
-      DELETE FROM checklists;
-      DELETE FROM vehicles;
-      DELETE FROM clients;
-      DELETE FROM notifications;
-      DELETE FROM password_resets;
-    `)
+    if (!accountsOnly) {
+      // Dados operacionais: a ordem respeita as chaves estrangeiras.
+      db.exec(`
+        DELETE FROM checklist_photos;
+        DELETE FROM signatures;
+        DELETE FROM checklists;
+        DELETE FROM vehicles;
+        DELETE FROM clients;
+        DELETE FROM notifications;
+        DELETE FROM password_resets;
+      `)
 
-    // Remove contas antigas que não fazem parte do conjunto atual.
-    db.prepare(`DELETE FROM users WHERE email NOT IN (${placeholders})`).run(...KEEP_EMAILS)
+      // Remove contas antigas que não fazem parte do conjunto atual.
+      db.prepare(`DELETE FROM users WHERE email NOT IN (${placeholders})`).run(...KEEP_EMAILS)
+    }
 
     for (const account of ACCOUNTS) {
       upsertUser.run({
@@ -66,13 +69,13 @@ export function resetSystemData(): void {
 
   run()
 
-  console.log('Sistema limpo. Contas disponíveis:')
+  console.log(accountsOnly ? 'Contas atualizadas:' : 'Sistema limpo. Contas disponíveis:')
   console.log(`- ${ADMIN_EMAIL} (senha demo original mantida)`)
   for (const account of ACCOUNTS) {
-    console.log(`- ${account.email} / ${PASSWORD}`)
+    console.log(`- ${account.name} <${account.email}> / ${PASSWORD}`)
   }
 }
 
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('/reset.ts')) {
-  resetSystemData()
+  resetSystemData({ accountsOnly: process.argv.includes('--accounts-only') })
 }

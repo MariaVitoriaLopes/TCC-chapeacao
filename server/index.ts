@@ -1,10 +1,16 @@
 import { app } from './app'
 import { migrate } from './db/migrate'
+import { ensureAccounts } from './db/reset'
 import { seedIfEmpty } from './db/seed'
 import { mailConfig } from './utils/email'
 
 migrate()
 seedIfEmpty()
+
+const createdAccounts = ensureAccounts()
+if (createdAccounts.length > 0) {
+  console.log(`[CONTAS] Criadas: ${createdAccounts.join(', ')}`)
+}
 
 const port = Number(process.env.PORT || 3001)
 app.listen(port, () => {

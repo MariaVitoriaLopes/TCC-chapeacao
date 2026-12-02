@@ -22,6 +22,47 @@ const ACCOUNTS = [
 const ADMIN_EMAIL = 'admin@chapeacao.com'
 const KEEP_EMAILS = [ADMIN_EMAIL, ...ACCOUNTS.map((account) => account.email)]
 
+/**
+ * Garante que as contas de acesso existam, sem apagar dados e sem alterar a
+ * senha de quem já existe. Roda automaticamente no start do servidor, para
+ * que um deploy crie as contas em bancos novos ou incompletos.
+ */
+export function ensureAccounts(): string[] {
+  migrate()
+
+  const existing = new Set(
+    (db.prepare('SELECT email FROM users').all() as Array<{ email: string }>).map((row) =>
+      row.email.trim().toLowerCase(),
+    ),
+  )
+  const missing = ACCOUNTS.filter((account) => !existing.has(account.email.toLowerCase()))
+  if (missing.length === 0) return []
+
+  const createdAt = now()
+  const passwordHash = bcrypt.hashSync(PASSWORD, 10)
+
+  // DO NOTHING preserva nome e senha de contas que já existam.
+  const insertUser = db.prepare(`
+    INSERT INTO users (id, name, email, password_hash, role, created_at)
+    VALUES (@id, @name, @email, @passwordHash, 'ADMIN', @createdAt)
+    ON CONFLICT(email) DO NOTHING
+  `)
+
+  db.transaction(() => {
+    for (const account of missing) {
+      insertUser.run({
+        id: newId(),
+        name: account.name,
+        email: account.email,
+        passwordHash,
+        createdAt,
+      })
+    }
+  })()
+
+  return missing.map((account) => account.email)
+}
+
 export function resetSystemData({ accountsOnly = false } = {}): void {
   migrate()
 

@@ -11,7 +11,7 @@
     "start": "tsx server/index.ts",
     "seed": "tsx server/db/seed.ts",
     "db:reset": "tsx server/db/reset.ts",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-icons.ps1"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",

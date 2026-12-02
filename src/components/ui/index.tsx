@@ -14,8 +14,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = 'primary', size = 'md', className, ...props }: ButtonProps) {
   const variants = {
-    primary: 'bg-brand-500 text-white hover:bg-brand-600 shadow-lg shadow-brand-500/25',
-    outline: 'border-2 border-brand-500 bg-transparent text-brand-500 hover:bg-brand-500/10',
+    primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-lg shadow-brand-600/25',
+    outline: 'border-2 border-brand-500 bg-white text-brand-700 hover:bg-brand-100/60',
     dark: 'bg-graphite-900 text-white hover:bg-graphite-800',
     secondary: 'bg-white text-graphite-900 ring-1 ring-black/10 hover:bg-zinc-50',
     // Ghost é usado dentro de cards claros, então mantém contraste nos dois temas.
@@ -104,7 +104,7 @@ export const MaskedInput = forwardRef<HTMLInputElement, MaskedInputProps>(functi
 export function SortSelect({ value, onChange }: { value: SortOption; onChange: (value: SortOption) => void }) {
   return (
     <label className="flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-zinc-600 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10">
-      <ArrowDownUp className="h-4 w-4 shrink-0 text-brand-500" />
+      <ArrowDownUp className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-500" />
       <span className="sr-only sm:not-sr-only">Ordenar</span>
       <select
         value={value}
@@ -132,7 +132,9 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <section
       className={cn(
-        'rounded-2xl bg-card p-5 shadow-lg shadow-black/5 ring-1 ring-black/5 dark:shadow-xl dark:shadow-black/20',
+        // `min-w-0` impede que um card dentro de grid force a coluna a crescer
+        // além da tela (grid items usam min-width:auto por padrão).
+        'min-w-0 rounded-2xl bg-card p-5 shadow-lg shadow-black/5 ring-1 ring-black/5 dark:shadow-xl dark:shadow-black/20',
         className,
       )}
     >
@@ -198,7 +200,7 @@ export function Tabs<T extends string>({
           className={cn(
             'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition',
             value === item.value
-              ? 'bg-brand-500 text-white shadow-md'
+              ? 'bg-brand-600 text-white shadow-md'
               : 'text-zinc-500 hover:text-graphite-900 dark:text-zinc-400 dark:hover:text-white',
           )}
         >
@@ -238,7 +240,7 @@ export function Stepper({ current, onStepClick }: { current: number; onStepClick
             <span
               className={cn(
                 'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold',
-                done ? 'bg-emerald-500 text-white' : active ? 'bg-brand-500 text-white' : 'bg-zinc-700 text-zinc-400',
+                done ? 'bg-emerald-500 text-white' : active ? 'bg-brand-600 text-white' : 'bg-zinc-700 text-zinc-400',
               )}
             >
               {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : n}
@@ -316,7 +318,7 @@ export function EmptyState({ title, description }: { title: string; description:
 export function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
   return (
     <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
-      <Icon className="h-4 w-4 text-brand-500" />
+      <Icon className="h-4 w-4 text-brand-600 dark:text-brand-500" />
       <h2 className="text-sm font-bold text-graphite-900">{title}</h2>
     </div>
   )
@@ -325,7 +327,7 @@ export function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<
 export function PageTitle({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
   return (
     <div>
-      {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">{eyebrow}</p>}
+      {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-400">{eyebrow}</p>}
       <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-graphite-900 sm:text-3xl dark:text-white">{title}</h1>
       {subtitle && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{subtitle}</p>}
     </div>

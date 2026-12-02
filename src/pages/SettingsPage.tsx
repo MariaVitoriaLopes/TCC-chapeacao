@@ -226,7 +226,7 @@ export function SettingsPage() {
                       : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50',
                   )}
                 >
-                  <Icon className={cn('h-4 w-4', active ? 'text-brand-600' : 'text-zinc-400')} />
+                  <Icon className={cn('h-4 w-4', active ? 'text-brand-700' : 'text-zinc-400')} />
                   <span className="text-xs font-bold">{label}</span>
                   <span className="text-[10px] leading-tight text-zinc-500">{hint}</span>
                 </button>
@@ -238,7 +238,7 @@ export function SettingsPage() {
         <Card className="space-y-4">
           <SectionTitle icon={UserRound} title="Conta" />
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-100 text-sm font-extrabold text-brand-600">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-100 text-sm font-extrabold text-brand-700">
               {user?.name.slice(0, 1).toUpperCase() ?? '?'}
             </span>
             <div className="min-w-0">
@@ -422,7 +422,7 @@ export function SettingsPage() {
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-brand-500" />
               <h2 className="text-sm font-bold text-graphite-900">Notificações</h2>
-              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-600">
+              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">
                 {unreadCount} não lidas
               </span>
             </div>
@@ -430,7 +430,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => void markAll()}
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-100"
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100"
               >
                 <CheckCheck className="h-3.5 w-3.5" /> Marcar todas como lidas
               </button>

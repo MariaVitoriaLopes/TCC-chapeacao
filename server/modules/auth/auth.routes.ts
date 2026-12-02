@@ -11,11 +11,13 @@ import {
 } from '../../../shared/schemas'
 import { db } from '../../db/connection'
 import { requireAuth } from '../../middleware/auth'
+import { rateLimit, resetRateLimit } from '../../middleware/rateLimit'
 import { COOKIE_NAME, refreshSessionCookie, sessionCookieOptions, signToken } from '../../utils/auth'
 import {
   generateResetToken,
   hashResetToken,
   mailConfig,
+  maskEmail,
   resetLink,
   sendMail,
   type MailResult,
@@ -23,6 +25,14 @@ import {
 import { notify } from '../notifications/notifications.service'
 
 export const authRouter = Router()
+
+const LOGIN_LIMIT = rateLimit({
+  name: 'login',
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+})
+const EMAIL_LIMIT = rateLimit({ name: 'email', windowMs: 15 * 60 * 1000, max: 6 })
+const TOKEN_LIMIT = rateLimit({ name: 'token', windowMs: 15 * 60 * 1000, max: 12 })
 
 interface UserRow {
   id: string
@@ -55,6 +65,18 @@ function mailFailure(res: import('express').Response, mail: MailResult): void {
   const detail = notConfigured
     ? 'o envio de e-mail não está configurado neste servidor'
     : `${mail.provider ?? 'email'}: ${mail.error ?? 'falha desconhecida'}`
+
+  // Em produção, detalhes do provedor ficam só no log do servidor.
+  if (process.env.NODE_ENV === 'production') {
+    console.error(`[EMAIL] Falha ao enviar e-mail: ${detail}`)
+    res.status(502).json({
+      message: notConfigured
+        ? 'O envio de e-mail não está configurado neste servidor. Fale com o administrador.'
+        : 'Não foi possível enviar o e-mail agora. Tente novamente em alguns minutos.',
+    })
+    return
+  }
+
   res.status(502).json({
     message: `Não foi possível enviar o e-mail (${detail}). Verifique EMAIL_API_URL, EMAIL_API_KEY e EMAIL_FROM no servidor.`,
   })
@@ -70,7 +92,10 @@ async function sendAccountNotice(to: string, subject: string, text: string): Pro
   if (mail.delivered || mail.dev) return null
 
   const detail = mail.error ?? 'falha desconhecida'
-  console.error(`[EMAIL] Falha ao enviar "${subject}" para ${to}:`, detail)
+  console.error(`[EMAIL] Falha ao enviar "${subject}" para ${maskEmail(to)}:`, detail)
+  if (process.env.NODE_ENV === 'production') {
+    return 'A alteração foi salva, mas o e-mail de aviso não pôde ser enviado. Tente novamente mais tarde.'
+  }
   return `A alteração foi salva, mas o e-mail de aviso não pôde ser enviado (${detail}).`
 }
 
@@ -85,6 +110,14 @@ function appBase(req: Request): string {
 
 function createResetRecord(user: UserRow, purpose: 'RESET' | 'CHANGE' | 'EMAIL', newEmail?: string) {
   const token = generateResetToken()
+  const createdAt = new Date().toISOString()
+
+  // Invalida códigos anteriores do mesmo tipo: só o mais recente funciona.
+  db.prepare(
+    `UPDATE password_resets SET used_at = ?
+     WHERE user_id = ? AND purpose = ? AND used_at IS NULL`,
+  ).run(createdAt, user.id, purpose)
+
   db.prepare(
     `INSERT INTO password_resets (id, user_id, token_hash, purpose, new_email, expires_at, used_at, created_at)
      VALUES (?, ?, ?, ?, ?, ?, NULL, ?)`,
@@ -95,7 +128,7 @@ function createResetRecord(user: UserRow, purpose: 'RESET' | 'CHANGE' | 'EMAIL',
     purpose,
     newEmail || null,
     new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-    new Date().toISOString(),
+    createdAt,
   )
   return token
 }
@@ -116,7 +149,7 @@ function validResetRecord(token: string, userId?: string, purpose: 'RESET' | 'CH
   return row
 }
 
-authRouter.post('/login', (req, res) => {
+authRouter.post('/login', LOGIN_LIMIT, (req, res) => {
   const parsed = loginSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe e-mail/usuário e senha.' })
@@ -133,6 +166,7 @@ authRouter.post('/login', (req, res) => {
     return
   }
 
+  resetRateLimit('login', req)
   res.cookie(COOKIE_NAME, signToken(user.id), sessionCookieOptions(req))
   res.json({ user: publicUser(user) })
 })
@@ -154,7 +188,7 @@ authRouter.get('/me', requireAuth, (req, res) => {
   res.json({ user: req.authUser })
 })
 
-authRouter.post('/forgot-password', async (req, res) => {
+authRouter.post('/forgot-password', EMAIL_LIMIT, async (req, res) => {
   const parsed = forgotPasswordSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe um e-mail válido.' })
@@ -191,7 +225,7 @@ authRouter.post('/forgot-password', async (req, res) => {
   })
 })
 
-authRouter.post('/verify-reset-token', (req, res) => {
+authRouter.post('/verify-reset-token', TOKEN_LIMIT, (req, res) => {
   const parsed = tokenSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Código inválido.' })
@@ -210,7 +244,7 @@ authRouter.post('/verify-reset-token', (req, res) => {
   res.json({ ok: true, email: user?.email ?? '', name: user?.name ?? '' })
 })
 
-authRouter.post('/reset-password', async (req, res) => {
+authRouter.post('/reset-password', TOKEN_LIMIT, async (req, res) => {
   const parsed = resetPasswordSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe o código e a nova senha (mínimo 6 caracteres).' })
@@ -266,7 +300,7 @@ authRouter.post('/reset-password', async (req, res) => {
   })
 })
 
-authRouter.post('/request-password-change', requireAuth, async (req, res) => {
+authRouter.post('/request-password-change', EMAIL_LIMIT, requireAuth, async (req, res) => {
   const user = findUserByEmail(req.authUser!.email)
   if (!user) {
     res.status(404).json({ message: 'Usuário não encontrado.' })
@@ -295,7 +329,7 @@ authRouter.post('/request-password-change', requireAuth, async (req, res) => {
   })
 })
 
-authRouter.post('/confirm-password-change', requireAuth, async (req, res) => {
+authRouter.post('/confirm-password-change', TOKEN_LIMIT, requireAuth, async (req, res) => {
   const parsed = changePasswordConfirmSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe o código e a nova senha (mínimo 6 caracteres).' })
@@ -343,7 +377,7 @@ authRouter.post('/confirm-password-change', requireAuth, async (req, res) => {
   })
 })
 
-authRouter.post('/request-email-change', requireAuth, async (req, res) => {
+authRouter.post('/request-email-change', EMAIL_LIMIT, requireAuth, async (req, res) => {
   const parsed = requestEmailChangeSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe um e-mail válido.' })
@@ -389,7 +423,7 @@ authRouter.post('/request-email-change', requireAuth, async (req, res) => {
   })
 })
 
-authRouter.post('/verify-email-change-token', (req, res) => {
+authRouter.post('/verify-email-change-token', TOKEN_LIMIT, (req, res) => {
   const parsed = tokenSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Código inválido.' })
@@ -405,7 +439,7 @@ authRouter.post('/verify-email-change-token', (req, res) => {
   res.json({ ok: true, email: record.new_email ?? '' })
 })
 
-authRouter.post('/confirm-email-change', requireAuth, async (req, res) => {
+authRouter.post('/confirm-email-change', TOKEN_LIMIT, requireAuth, async (req, res) => {
   const parsed = confirmEmailChangeSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ message: 'Informe o código e o novo e-mail.' })
@@ -472,11 +506,12 @@ authRouter.post('/confirm-email-change', requireAuth, async (req, res) => {
 })
 
 authRouter.get('/mail-status', requireAuth, (_req, res) => {
-  const config = mailConfig()
-  res.json({ ...config, mode: config.configured ? 'real' : 'dev' })
+  const { configured, provider, from } = mailConfig()
+  // Não devolve `endpoint`/chaves: configuração sensível fica só no servidor.
+  res.json({ configured, provider, from, mode: configured ? 'real' : 'dev' })
 })
 
-authRouter.post('/test-email', requireAuth, async (req, res) => {
+authRouter.post('/test-email', EMAIL_LIMIT, requireAuth, async (req, res) => {
   const user = findUserByEmail(req.authUser!.email)
   if (!user) {
     res.status(404).json({ message: 'Usuário não encontrado.' })

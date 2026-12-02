@@ -102,7 +102,7 @@ export function DashboardPage() {
         </div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="space-y-3">
           <SectionTitle icon={Wrench} title="Na oficina agora" />
           {activeVehicles.length === 0 ? (
@@ -122,7 +122,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="space-y-3">
           <SectionTitle icon={ClipboardList} title="Últimos atendimentos" />
           {checklists.length === 0 ? (
@@ -202,7 +202,7 @@ function Metric({
       <span
         className={cn(
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-          tone === 'brand' && 'bg-brand-100 text-brand-600',
+          tone === 'brand' && 'bg-brand-100 text-brand-700',
           tone === 'success' && 'bg-emerald-100 text-emerald-600',
           tone === 'default' && 'bg-zinc-100 text-zinc-500',
         )}

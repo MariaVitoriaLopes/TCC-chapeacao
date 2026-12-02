@@ -46,13 +46,53 @@ interface BlobRow {
   data: Buffer
 }
 
+const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+const MAX_PHOTO_BYTES = 6 * 1024 * 1024
+const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024
+
+/**
+ * Confere os bytes iniciais do arquivo. Sem isso, qualquer conteúdo poderia ser
+ * enviado apenas dizendo `data:image/png` no cabeçalho.
+ */
+function imageMimeFromBuffer(data: Buffer): string | null {
+  if (
+    data.length >= 8 &&
+    data[0] === 0x89 &&
+    data[1] === 0x50 &&
+    data[2] === 0x4e &&
+    data[3] === 0x47 &&
+    data[4] === 0x0d &&
+    data[5] === 0x0a &&
+    data[6] === 0x1a &&
+    data[7] === 0x0a
+  ) {
+    return 'image/png'
+  }
+  if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) {
+    return 'image/jpeg'
+  }
+  if (data.length >= 6 && data.subarray(0, 4).toString('ascii') === 'GIF8') {
+    return 'image/gif'
+  }
+  if (
+    data.length >= 12 &&
+    data.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    data.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp'
+  }
+  return null
+}
+
 function toDataUrl(row: BlobRow): string {
-  return `data:${row.mime_type};base64,${Buffer.from(row.data).toString('base64')}`
+  // Só devolve MIME de imagem raster; qualquer outro valor cai para JPEG seguro.
+  const mime = ALLOWED_MIME.has(row.mime_type) ? row.mime_type : 'image/jpeg'
+  return `data:${mime};base64,${Buffer.from(row.data).toString('base64')}`
 }
 
 function blobFromDataUrl(dataUrl: string): { mime: string; data: Buffer } {
   const [header, base64] = dataUrl.split(',', 2)
-  const mime = header?.match(/^data:([^;]+)/)?.[1] || 'application/octet-stream'
+  const mime = header?.match(/^data:([^;]+)/)?.[1]?.toLowerCase() || 'application/octet-stream'
   return { mime, data: Buffer.from(base64 ?? '', 'base64') }
 }
 
@@ -345,9 +385,18 @@ checklistsRouter.post('/:id/photos', (req, res) => {
     return
   }
 
-  const { mime, data } = blobFromDataUrl(parsed.data.dataUrl)
+  const { data } = blobFromDataUrl(parsed.data.dataUrl)
   if (!data.length) {
     res.status(400).json({ message: 'Imagem vazia.' })
+    return
+  }
+  const mime = imageMimeFromBuffer(data)
+  if (!mime) {
+    res.status(415).json({ message: 'Formato de imagem não suportado. Use JPG, PNG, WEBP ou GIF.' })
+    return
+  }
+  if (data.length > MAX_PHOTO_BYTES) {
+    res.status(413).json({ message: 'Imagem muito grande. Use uma foto de até 6 MB.' })
     return
   }
 
@@ -384,9 +433,18 @@ checklistsRouter.post('/:id/signatures', (req, res) => {
     return
   }
 
-  const { mime, data } = blobFromDataUrl(parsed.data.dataUrl)
+  const { data } = blobFromDataUrl(parsed.data.dataUrl)
   if (!data.length) {
     res.status(400).json({ message: 'Assinatura vazia.' })
+    return
+  }
+  const mime = imageMimeFromBuffer(data)
+  if (!mime) {
+    res.status(415).json({ message: 'Formato de assinatura não suportado.' })
+    return
+  }
+  if (data.length > MAX_SIGNATURE_BYTES) {
+    res.status(413).json({ message: 'Assinatura muito grande.' })
     return
   }
 

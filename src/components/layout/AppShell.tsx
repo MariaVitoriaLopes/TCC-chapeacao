@@ -43,7 +43,7 @@ export function AppShell() {
     cn(
       'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition',
       isActive
-        ? 'bg-brand-500/15 text-brand-500'
+        ? 'bg-brand-500/15 text-brand-700 dark:text-brand-400'
         : 'text-zinc-500 hover:bg-zinc-100 hover:text-graphite-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white',
     )
 
@@ -129,7 +129,7 @@ export function AppShell() {
                 cn(
                   'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[9px] font-semibold transition',
                   isActive
-                    ? 'text-brand-500'
+                    ? 'text-brand-700 dark:text-brand-400'
                     : 'text-zinc-500 hover:text-graphite-900 dark:text-zinc-500 dark:hover:text-zinc-200',
                 )
               }

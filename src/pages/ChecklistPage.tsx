@@ -280,7 +280,7 @@ export function ChecklistPage() {
           {id ? `Checklist #${id.slice(0, 8)}` : 'Preencha as etapas abaixo.'}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          {saving && <span className="text-[11px] font-semibold text-brand-500">Salvando...</span>}
+          {saving && <span className="text-[11px] font-semibold text-brand-700 dark:text-brand-400">Salvando...</span>}
           {checklist && <Badge status={checklist.status} />}
           {checklist && (
             <label className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
@@ -442,7 +442,7 @@ export function ChecklistPage() {
             <div className="space-y-5">
               <Card className="space-y-4">
                 <SectionTitle icon={Camera} title="Fotos dos 4 Cantos" />
-                <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   {PHOTO_CORNERS.map((corner) => (
                     <PhotoUpload
                       key={corner}
@@ -498,7 +498,7 @@ export function ChecklistPage() {
                 <Button type="button" variant="secondary" onClick={() => void saveStep(3, false)} disabled={saving}>
                   <Save className="h-3.5 w-3.5" /> Salvar
                 </Button>
-                <Button type="button" variant="ghost" className="text-zinc-600 hover:text-brand-500" onClick={() => void step3Exit()} disabled={saving}>
+                <Button type="button" variant="ghost" className="text-zinc-600 hover:text-brand-500 dark:text-zinc-300 dark:hover:text-brand-400" onClick={() => void step3Exit()} disabled={saving}>
                   <Save className="h-3.5 w-3.5" /> Salvar e sair
                 </Button>
               </div>
@@ -508,7 +508,7 @@ export function ChecklistPage() {
       )}
 
       {checklist && (
-        <p className="text-center text-xs text-zinc-500">
+        <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
           Status atual: {statusLabel[checklist.status]} · alterações salvas automaticamente no servidor
         </p>
       )}

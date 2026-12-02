@@ -65,7 +65,7 @@ export function ExtraPhotos({
   return (
     <Card className="space-y-4">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
           <Images className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function ExtraPhotos({
         onChange={(event) => void handleFiles(event)}
       />
 
-      <div className="grid gap-2 min-[420px]:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <Button
           type="button"
           variant="outline"
@@ -130,7 +130,7 @@ export function ExtraPhotos({
             aria-expanded={expanded}
             className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-zinc-100"
           >
-            <Images className="h-4 w-4 shrink-0 text-brand-500" />
+            <Images className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-500" />
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-graphite-900">
               {expanded ? 'Ocultar fotos extras' : `Ver fotos extras (${extras.length})`}
             </span>

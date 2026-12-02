@@ -99,7 +99,7 @@ export function VehiclesPage() {
             className={cn(
               'shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition',
               filter === status
-                ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
+                ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25'
                 : 'bg-white text-zinc-600 shadow-sm ring-1 ring-zinc-200 hover:bg-zinc-50 dark:bg-white/10 dark:text-zinc-300 dark:shadow-none dark:ring-white/10 dark:hover:text-white',
             )}
           >

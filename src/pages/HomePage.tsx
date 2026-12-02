@@ -194,7 +194,7 @@ export function HomePage() {
                                 {formatPlate(firstVehicle.plate)}
                               </p>
                             ) : (
-                              <p className="text-xs font-bold text-brand-600">
+                              <p className="text-xs font-bold text-brand-700">
                                 {client.lastChecklistId ? 'Continuar rascunho' : 'Iniciar atendimento'}
                               </p>
                             )}

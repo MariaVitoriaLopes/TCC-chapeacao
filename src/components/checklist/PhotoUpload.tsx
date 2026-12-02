@@ -61,8 +61,9 @@ export function PhotoUpload({
     }
   }
 
+  // Botão de ação compacto: ícone e texto na horizontal, sem quebrar linha.
   const actionClass =
-    'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[9px] font-bold leading-none transition disabled:opacity-60'
+    'flex w-full min-w-0 items-center justify-center gap-1 overflow-hidden rounded-lg px-1 py-2 text-[10px] font-bold leading-tight whitespace-nowrap transition disabled:opacity-60 sm:text-[11px]'
 
   return (
     <div className="space-y-2">
@@ -111,7 +112,8 @@ export function PhotoUpload({
                 className={cn(actionClass, 'bg-black/65 text-white hover:bg-black/80')}
                 aria-label={`Tirar nova foto ${cornerLabels[corner]}`}
               >
-                <Camera className="h-4 w-4" /> Tirar
+                <Camera className="h-4 w-4 shrink-0" />
+                <span className="truncate">Tirar</span>
               </button>
               <button
                 type="button"
@@ -120,7 +122,8 @@ export function PhotoUpload({
                 className={cn(actionClass, 'bg-black/65 text-white hover:bg-black/80')}
                 aria-label={`Anexar nova foto ${cornerLabels[corner]}`}
               >
-                <Paperclip className="h-4 w-4" /> Anexar
+                <Paperclip className="h-4 w-4 shrink-0" />
+                <span className="truncate">Anexar</span>
               </button>
             </div>
           </>
@@ -138,9 +141,10 @@ export function PhotoUpload({
                 type="button"
                 onClick={() => cameraRef.current?.click()}
                 disabled={busy}
-                className={cn(actionClass, 'bg-brand-500 text-white hover:bg-brand-600')}
+                className={cn(actionClass, 'bg-brand-600 text-white hover:bg-brand-700')}
               >
-                <Camera className="h-4 w-4" /> Câmera
+                <Camera className="h-4 w-4 shrink-0" />
+                <span className="truncate">Câmera</span>
               </button>
               <button
                 type="button"
@@ -148,7 +152,8 @@ export function PhotoUpload({
                 disabled={busy}
                 className={cn(actionClass, 'bg-white text-zinc-700 ring-1 ring-zinc-200 hover:bg-zinc-100')}
               >
-                <Paperclip className="h-4 w-4" /> Anexar
+                <Paperclip className="h-4 w-4 shrink-0" />
+                <span className="truncate">Anexar</span>
               </button>
             </div>
           </>

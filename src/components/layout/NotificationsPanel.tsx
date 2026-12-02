@@ -41,7 +41,7 @@ export function NotificationsPanel({ open, onClose }: { open: boolean; onClose: 
         aria-label="Notificações"
       >
         <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
             <Bell className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ export function NotificationsPanel({ open, onClose }: { open: boolean; onClose: 
             <button
               type="button"
               onClick={() => void markAll()}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand-600 hover:bg-brand-100"
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-100"
             >
               <CheckCheck className="h-3.5 w-3.5" /> Marcar todas
             </button>

@@ -24,6 +24,16 @@ export function hashResetToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 
+/** Mascara o e-mail em logs: `maria@exemplo.com` → `m***@e***.com`. */
+export function maskEmail(email: string): string {
+  const [local, domain] = String(email).split('@')
+  if (!domain) return '***'
+  const localMasked = local.length <= 1 ? '*' : `${local[0]}***`
+  const dot = domain.lastIndexOf('.')
+  if (dot <= 0) return `${localMasked}@***`
+  return `${localMasked}@${domain[0]}***${domain.slice(dot)}`
+}
+
 export function mailConfig() {
   const explicit = process.env.EMAIL_PROVIDER?.trim().toLowerCase()
   const rawEndpoint = process.env.EMAIL_API_URL?.trim() || process.env.EMAIL_ENDPOINT?.trim() || ''
@@ -143,12 +153,13 @@ export async function sendMail(input: MailInput): Promise<MailResult> {
   if (!configured) {
     // Em produção nunca registramos códigos/links no log: apenas falhamos de forma explícita.
     if (process.env.NODE_ENV === 'production') {
-      console.error(`[EMAIL] Envio não configurado; mensagem para ${input.to} não enviada.`)
+      console.error(`[EMAIL] Envio não configurado; mensagem para ${maskEmail(input.to)} não enviada.`)
       return { delivered: false, dev: false, provider: 'none', error: 'envio de e-mail não configurado no servidor' }
     }
 
-    console.log(`[EMAIL · modo dev] Para: ${input.to}`)
+    console.log(`[EMAIL · modo dev] Para: ${maskEmail(input.to)}`)
     console.log(`[EMAIL · modo dev] Assunto: ${input.subject}`)
+    // O código/link só aparece em desenvolvimento, para testes locais.
     console.log(`[EMAIL · modo dev] ${input.text}`)
     return { delivered: false, dev: true, provider: 'dev' }
   }
@@ -170,7 +181,8 @@ export async function sendMail(input: MailInput): Promise<MailResult> {
     return { delivered: true, dev: false, provider }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.error(`[EMAIL] Falha ao enviar via ${provider} (${target}):`, message)
+    // Não registra destinatário nem corpo; o detalhe do provedor fica no servidor.
+    console.error(`[EMAIL] Falha ao enviar via ${provider} (${target}) para ${maskEmail(input.to)}:`, message)
     return { delivered: false, dev: false, error: message, provider }
   }
 }

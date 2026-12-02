@@ -90,7 +90,7 @@ export function ResetPasswordPage() {
       <div className="w-full max-w-md">
         <div className="mb-7">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500/15 ring-1 ring-brand-500/30">
-            <KeyRound className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+            <KeyRound className="h-5 w-5 text-brand-700 dark:text-brand-400" />
           </span>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-graphite-900 dark:text-white">Nova senha</h1>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -142,7 +142,7 @@ export function ResetPasswordPage() {
                 <button
                   type="button"
                   onClick={() => setToken(devCode)}
-                  className="mt-2 text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400"
+                  className="mt-2 text-xs font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-400"
                 >
                   Usar este código
                 </button>

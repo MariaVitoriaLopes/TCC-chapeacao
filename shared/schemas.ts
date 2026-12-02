@@ -61,24 +61,34 @@ export const patchChecklistSchema = z.object({
   veiculo: step2Schema.partial().optional(),
 })
 
+// Aceita apenas imagens raster em base64 — evita SVG (que pode conter script)
+// e qualquer data URL que não seja de imagem.
+const rasterDataUrl = (maxChars: number, tooLarge: string, invalid: string) =>
+  z
+    .string()
+    .startsWith('data:image/', invalid)
+    .max(maxChars, tooLarge)
+    .refine(
+      (value) => /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value),
+      'Formato de imagem não suportado. Use JPG, PNG, WEBP ou GIF.',
+    )
+
 export const photoSchema = z.object({
   // `null` é usado pelas fotos extras (sem canto). Aceitamos null e ausência.
   corner: z
     .enum(['FRONTAL_ESQUERDA', 'FRONTAL_DIREITA', 'TRASEIRA_ESQUERDA', 'TRASEIRA_DIREITA'])
     .nullish(),
-  dataUrl: z
-    .string()
-    .startsWith('data:image/', 'Imagem inválida')
-    .max(8_000_000, 'Imagem muito grande. Use uma foto de até 8 MB.'),
+  dataUrl: rasterDataUrl(
+    8_000_000,
+    'Imagem muito grande. Use uma foto de até 8 MB.',
+    'Imagem inválida',
+  ),
 })
 
 export const signatureSchema = z.object({
   kind: z.enum(['CLIENTE', 'RESPONSAVEL']),
   signerName: z.string().trim().min(1, 'Informe o nome do assinante'),
-  dataUrl: z
-    .string()
-    .startsWith('data:image/', 'Assinatura inválida')
-    .max(2_000_000, 'Assinatura muito grande.'),
+  dataUrl: rasterDataUrl(2_000_000, 'Assinatura muito grande.', 'Assinatura inválida'),
 })
 
 export const forgotPasswordSchema = z.object({

@@ -125,7 +125,7 @@ export function LoginPage() {
                 setForgotError(null)
                 setForgotOpen(true)
               }}
-              className="text-xs font-medium text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-500"
+              className="text-xs font-medium text-brand-700 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-500"
             >
               Esqueceu sua senha?
             </button>
@@ -145,7 +145,7 @@ export function LoginPage() {
           <button
             type="button"
             onClick={() => setShowDemo((value) => !value)}
-            className="flex w-full items-center gap-2 font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-500"
+            className="flex w-full items-center gap-2 font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-500"
           >
             <UserRound className="h-4 w-4" />
             {showDemo ? 'Ocultar' : 'Ver'} credenciais de demonstração
@@ -156,7 +156,7 @@ export function LoginPage() {
               <p><span className="font-medium text-zinc-800 dark:text-zinc-300">Senha:</span> 123456</p>
               <button
                 type="button"
-                className="mt-3 text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-500"
+                className="mt-3 text-xs font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-500"
                 onClick={() => {
                   setValue('email', 'admin@chapeacao.com')
                   setValue('password', '123456')

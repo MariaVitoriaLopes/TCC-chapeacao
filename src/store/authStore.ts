@@ -22,7 +22,21 @@ export interface MailStatus {
   configured: boolean
   provider: 'resend' | 'sendgrid' | 'custom'
   from: string
+  keyPresent?: boolean
+  fromDomain?: string
   mode: 'real' | 'dev'
+}
+
+export interface MailDiagnosis {
+  configured: boolean
+  provider: 'resend' | 'sendgrid' | 'custom' | 'none'
+  from: string
+  fromDomain: string
+  keyPresent: boolean
+  senderVerified: boolean | null
+  domains: Array<{ name: string; status: string }> | null
+  hint: string | null
+  error: string | null
 }
 
 interface TestEmailResult {
@@ -47,6 +61,7 @@ interface AuthState {
   verifyEmailChangeToken: (code: string) => Promise<string>
   confirmEmailChange: (code: string, email: string) => Promise<AccountChangeResult>
   getMailStatus: () => Promise<MailStatus>
+  diagnoseMail: () => Promise<MailDiagnosis>
   sendTestEmail: () => Promise<TestEmailResult>
 }
 
@@ -168,6 +183,10 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   getMailStatus: async () => {
     return api<MailStatus>('/auth/mail-status')
+  },
+
+  diagnoseMail: async () => {
+    return api<MailDiagnosis>('/auth/mail-diagnose')
   },
 
   sendTestEmail: async () => {

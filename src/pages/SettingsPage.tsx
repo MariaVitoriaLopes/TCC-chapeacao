@@ -19,7 +19,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import type { Notification } from '../../shared/types'
-import { useAuthStore, type MailStatus } from '../store/authStore'
+import { useAuthStore, type MailDiagnosis, type MailStatus } from '../store/authStore'
 import { useNotificationStore } from '../store/notificationStore'
 import { useThemeStore, type ThemeMode } from '../store/themeStore'
 import { cn } from '../lib/cn'
@@ -54,6 +54,7 @@ export function SettingsPage() {
   const requestEmailChange = useAuthStore((state) => state.requestEmailChange)
   const confirmEmailChange = useAuthStore((state) => state.confirmEmailChange)
   const getMailStatus = useAuthStore((state) => state.getMailStatus)
+  const diagnoseMail = useAuthStore((state) => state.diagnoseMail)
   const sendTestEmail = useAuthStore((state) => state.sendTestEmail)
   const { notifications, unreadCount, load, markRead, markAll } = useNotificationStore()
   const themeMode = useThemeStore((state) => state.mode)
@@ -79,6 +80,8 @@ export function SettingsPage() {
   const [mailStatus, setMailStatus] = useState<MailStatus | null>(null)
   const [testBusy, setTestBusy] = useState(false)
   const [testFeedback, setTestFeedback] = useState<Feedback | null>(null)
+  const [diagnosis, setDiagnosis] = useState<MailDiagnosis | null>(null)
+  const [diagnosisBusy, setDiagnosisBusy] = useState(false)
 
   useEffect(() => {
     void load()
@@ -190,6 +193,20 @@ export function SettingsPage() {
       setTestFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Não foi possível enviar o e-mail de teste.' })
     } finally {
       setTestBusy(false)
+    }
+  }
+
+  async function runDiagnosis() {
+    setDiagnosisBusy(true)
+    try {
+      setDiagnosis(await diagnoseMail())
+    } catch (err) {
+      setTestFeedback({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Não foi possível verificar a configuração de e-mail.',
+      })
+    } finally {
+      setDiagnosisBusy(false)
     }
   }
 
@@ -400,9 +417,19 @@ export function SettingsPage() {
           {mailStatus?.configured && (
             <p className="truncate text-xs text-zinc-500">Remetente: {mailStatus.from}</p>
           )}
-          <Button variant="outline" onClick={() => void sendTest()} disabled={testBusy}>
-            <Send className="h-4 w-4" /> {testBusy ? 'Enviando...' : 'Enviar e-mail de teste'}
-          </Button>
+          {mailStatus && !mailStatus.keyPresent && (
+            <p className="text-xs font-semibold text-amber-700">
+              Chave da API não configurada (defina EMAIL_API_KEY no servidor).
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => void sendTest()} disabled={testBusy}>
+              <Send className="h-4 w-4" /> {testBusy ? 'Enviando...' : 'Enviar e-mail de teste'}
+            </Button>
+            <Button variant="ghost" onClick={() => void runDiagnosis()} disabled={diagnosisBusy}>
+              <ShieldCheck className="h-4 w-4" /> {diagnosisBusy ? 'Verificando...' : 'Verificar configuração'}
+            </Button>
+          </div>
           {testFeedback && (
             <p
               className={cn(
@@ -414,6 +441,31 @@ export function SettingsPage() {
             >
               {testFeedback.text}
             </p>
+          )}
+          {diagnosis && (
+            <div
+              className={cn(
+                'space-y-1 rounded-xl px-4 py-3 text-sm ring-1',
+                diagnosis.senderVerified === true && 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+                diagnosis.senderVerified !== true && diagnosis.error && 'bg-amber-50 text-amber-800 ring-amber-200',
+                diagnosis.senderVerified !== true && !diagnosis.error && 'bg-sky-50 text-sky-800 ring-sky-200',
+              )}
+            >
+              <p className="font-semibold">
+                {diagnosis.senderVerified === true
+                  ? 'Remetente verificado — envio pronto.'
+                  : diagnosis.error
+                    ? 'A configuração de e-mail precisa de atenção.'
+                    : 'Não foi possível verificar o remetente automaticamente.'}
+              </p>
+              {diagnosis.error && <p>{diagnosis.error}</p>}
+              {diagnosis.hint && <p>{diagnosis.hint}</p>}
+              {diagnosis.domains && diagnosis.domains.length > 0 && (
+                <p className="text-xs">
+                  Domínios na conta: {diagnosis.domains.map((item) => `${item.name} (${item.status})`).join(', ')}
+                </p>
+              )}
+            </div>
           )}
         </Card>
 

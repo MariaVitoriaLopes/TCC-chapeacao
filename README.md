@@ -101,11 +101,78 @@ A saúde do serviço pode ser conferida em `GET /api/health`.
 | `EMAIL_API_KEY` | — | Chave enviada como `Authorization: Bearer ...` (ou no cabeçalho definido abaixo). Também aceita `RESEND_API_KEY` e `SENDGRID_API_KEY` |
 | `EMAIL_API_KEY_HEADER` | `Authorization` | Nome do cabeçalho da chave em provedores customizados |
 | `EMAIL_API_HEADERS` | — | JSON com cabeçalhos extras, ex.: `{"X-Client":"tcc-chapeacao"}` |
-| `EMAIL_FROM` | `TCC Chapeação <nao-responder@chapeacao.com>` | Remetente; no SendGrid o nome e o e-mail são separados automaticamente |
+| `EMAIL_FROM` | teste/`nao-responder@chapeacao.com` | Remetente. Com Resend e sem essa variável, usa `onboarding@resend.dev` (só entrega no e-mail dono da conta). Com domínio verificado, use `TCC Chapeação <nao-responder@seudominio.com>`; no SendGrid o nome e o e-mail são separados automaticamente |
 | `EMAIL_TIMEOUT_MS` | `15000` | Tempo máximo de espera do provedor por envio |
 | `PUBLIC_APP_URL` | — | URL pública usada no link de redefinição; se vazia, usa a origem da requisição |
 
-Em desenvolvimento, sem `EMAIL_API_URL`, nenhum e-mail é enviado: os códigos são exibidos na tela e no console da API. **Em produção, configure o envio obrigatoriamente** — sem provedor, recuperação/troca de senha e troca de e-mail retornam erro em vez de expor códigos, e nenhum código é gravado nos logs. Para validar, use **Configurações → Envio de e-mail → Enviar e-mail de teste**. Se o envio falhar, a resposta informa o erro retornado pelo provedor (ex.: `HTTP 401 ...`). Exemplo com Resend: `EMAIL_PROVIDER=resend`, `EMAIL_API_URL=https://api.resend.com`, `EMAIL_API_KEY=re_...` e `EMAIL_FROM` com um domínio verificado.
+Em desenvolvimento, sem `EMAIL_API_URL`, nenhum e-mail é enviado: os códigos são exibidos na tela e no console da API. **Em produção, configure o envio obrigatoriamente** — sem provedor, recuperação/troca de senha e troca de e-mail retornam erro em vez de expor códigos, e nenhum código é gravado nos logs. Para validar, use **Configurações → Envio de e-mail → Enviar e-mail de teste** ou **Verificar configuração**. Se o envio falhar, a resposta informa o erro retornado pelo provedor (ex.: `HTTP 401 ...`) e o que fazer.
+
+### Envio de e-mail funcionando (passo a passo — Resend)
+
+A Railway bloqueia SMTP nos planos Hobby/Free, por isso o projeto usa a **API HTTPS da Resend** (recomendada pela própria Railway). Plano gratuito: 3.000 e-mails/mês e 100/dia, suficiente para o app.
+
+#### 1. Conta e domínio
+
+1. Crie a conta em <https://resend.com>.
+2. Em **Domains → Add Domain**, cadastre um domínio que você possua (ex.: `chapeacao.com.br`).
+3. Copie os registros DNS exibidos (TXT de SPF, TXT de DKIM e, se pedido, MX) e cadastre no painel onde o domínio foi registrado — Registro.br, Cloudflare, GoDaddy, Hostinger etc.
+4. Volte em **Domains** e aguarde o status **Verified** (de minutos até algumas horas, conforme o DNS).
+
+> **Sem domínio?** Dá para testar agora usando o remetente de teste da Resend:
+> `EMAIL_FROM=TCC Chapeação <onboarding@resend.dev>`.
+> Nesse modo a Resend **só entrega no e-mail dono da conta Resend** — não serve para os outros usuários. Para enviar a qualquer pessoa é preciso verificar um domínio.
+
+> **Alternativa sem domínio:** o código também suporta SendGrid (`EMAIL_PROVIDER=sendgrid`), que permite **Single Sender Verification**: verifique um endereço (ex.: seu Gmail) por link e envie para qualquer destinatário. Troque o provedor e a chave nas variáveis; o restante do app não muda.
+
+#### 2. Chave de API
+
+1. Em **API Keys → Create API Key**, nome `tcc-chapecao`, permissão **Sending access**.
+2. Copie a chave (`re_...`). Ela é exibida uma única vez.
+
+> Com **Sending access** o envio funciona normalmente. O botão **Verificar configuração** precisa consultar a lista de domínios: se mostrar "não foi possível verificar automaticamente", crie uma chave com **Full access** para o diagnóstico completo. O **Enviar e-mail de teste** é o teste definitivo.
+
+#### 3. Variáveis no Railway
+
+Em **Railway → seu serviço → Variables**:
+
+```env
+EMAIL_PROVIDER=resend
+EMAIL_API_URL=https://api.resend.com
+EMAIL_API_KEY=re_sua_chave
+EMAIL_FROM=TCC Chapeação <nao-responder@seudominio-verificado.com>
+PUBLIC_APP_URL=https://tcc-chapeacao-production-704b9af2.up.railway.app
+```
+
+O `EMAIL_FROM` **precisa** usar o domínio verificado (o que vem depois do `@`). `PUBLIC_APP_URL` é usado no link de redefinição de senha.
+
+Depois de salvar, o Railway reinicia o serviço. No log de deploy você deve ver:
+
+```
+[EMAIL] Provedor resend configurado. Remetente: TCC Chapeação <nao-responder@seudominio-verificado.com>
+[EMAIL] Remetente verificado: envio pronto.
+```
+
+#### 4. Testar de verdade
+
+- No app: **Configurações → Envio de e-mail → Enviar e-mail de teste** (envia para o seu próprio e-mail).
+- Ou no terminal, com as variáveis carregadas:
+
+```bash
+npm run email:check                       # valida chave e remetente
+npm run email:check -- --to voce@email.com  # envia um teste real
+```
+
+O botão **Verificar configuração** consulta a Resend e mostra o status do domínio e o que corrigir.
+
+#### Erros comuns
+
+| Mensagem | Causa | Correção |
+| --- | --- | --- |
+| `HTTP 401` / `API key is invalid` | Chave errada, revogada ou sem permissão | Gere outra em **API Keys** com **Sending access** e atualize `EMAIL_API_KEY` |
+| `domain is not verified` | `EMAIL_FROM` usa domínio não verificado | Conclua o DNS em **Domains** ou use o remetente de teste |
+| `You can only send testing emails to your own email address` | Remetente `onboarding@resend.dev` | Verifique um domínio e troque `EMAIL_FROM` |
+| `403` / `validation_error` no remetente | Formato ou domínio recusado | Use `TCC Chapeação <email@dominio-verificado.com>` |
+| Nenhum log de `[EMAIL]` | Variáveis não aplicadas | Salve as variáveis e faça **Redeploy** |
 
 #### Variáveis no Railway
 

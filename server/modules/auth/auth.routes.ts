@@ -14,6 +14,8 @@ import { requireAuth } from '../../middleware/auth'
 import { rateLimit, resetRateLimit } from '../../middleware/rateLimit'
 import { COOKIE_NAME, refreshSessionCookie, sessionCookieOptions, signToken } from '../../utils/auth'
 import {
+  diagnoseMail,
+  fromAddress,
   generateResetToken,
   hashResetToken,
   mailConfig,
@@ -60,14 +62,20 @@ function devFallback(mail: MailResult): boolean {
   return process.env.NODE_ENV !== 'production' && !mail.delivered && !mailConfig().configured
 }
 
-function mailFailure(res: import('express').Response, mail: MailResult): void {
+function mailFailure(
+  res: import('express').Response,
+  mail: MailResult,
+  { includeDetail = false }: { includeDetail?: boolean } = {},
+): void {
   const notConfigured = mail.dev || mail.provider === 'none'
   const detail = notConfigured
     ? 'o envio de e-mail não está configurado neste servidor'
     : `${mail.provider ?? 'email'}: ${mail.error ?? 'falha desconhecida'}`
 
-  // Em produção, detalhes do provedor ficam só no log do servidor.
-  if (process.env.NODE_ENV === 'production') {
+  // Em produção, detalhes do provedor ficam só no log do servidor. Exceção:
+  // o teste de e-mail (usuário autenticado) devolve o detalhe para permitir
+  // que o próprio operador corrija a configuração.
+  if (process.env.NODE_ENV === 'production' && !includeDetail) {
     console.error(`[EMAIL] Falha ao enviar e-mail: ${detail}`)
     res.status(502).json({
       message: notConfigured
@@ -77,8 +85,12 @@ function mailFailure(res: import('express').Response, mail: MailResult): void {
     return
   }
 
+  console.error(`[EMAIL] Falha ao enviar e-mail: ${detail}`)
   res.status(502).json({
-    message: `Não foi possível enviar o e-mail (${detail}). Verifique EMAIL_API_URL, EMAIL_API_KEY e EMAIL_FROM no servidor.`,
+    message: notConfigured
+      ? 'O envio de e-mail não está configurado neste servidor. Configure EMAIL_PROVIDER, EMAIL_API_KEY e EMAIL_FROM.'
+      : `Não foi possível enviar o e-mail (${detail}).${mail.hint ? ` ${mail.hint}` : ''}`,
+    ...(includeDetail ? { detail: mail.error, hint: mail.hint } : {}),
   })
 }
 
@@ -506,9 +518,32 @@ authRouter.post('/confirm-email-change', TOKEN_LIMIT, requireAuth, async (req, r
 })
 
 authRouter.get('/mail-status', requireAuth, (_req, res) => {
-  const { configured, provider, from } = mailConfig()
+  const { configured, provider, from, keyPresent } = mailConfig()
   // Não devolve `endpoint`/chaves: configuração sensível fica só no servidor.
-  res.json({ configured, provider, from, mode: configured ? 'real' : 'dev' })
+  res.json({
+    configured,
+    provider,
+    from,
+    keyPresent,
+    fromDomain: fromAddress(from).domain,
+    mode: configured ? 'real' : 'dev',
+  })
+})
+
+authRouter.get('/mail-diagnose', requireAuth, async (_req, res) => {
+  const diagnosis = await diagnoseMail()
+  // Remove o endpoint da resposta; o restante ajuda o operador a corrigir.
+  res.json({
+    configured: diagnosis.configured,
+    provider: diagnosis.provider,
+    from: diagnosis.from,
+    fromDomain: diagnosis.fromDomain,
+    keyPresent: diagnosis.keyPresent,
+    senderVerified: diagnosis.senderVerified ?? null,
+    domains: diagnosis.domains ?? null,
+    hint: diagnosis.hint ?? null,
+    error: diagnosis.error ?? null,
+  })
 })
 
 authRouter.post('/test-email', EMAIL_LIMIT, requireAuth, async (req, res) => {
@@ -525,7 +560,7 @@ authRouter.post('/test-email', EMAIL_LIMIT, requireAuth, async (req, res) => {
   })
 
   if (!mail.delivered && !devFallback(mail)) {
-    mailFailure(res, mail)
+    mailFailure(res, mail, { includeDetail: true })
     return
   }
 

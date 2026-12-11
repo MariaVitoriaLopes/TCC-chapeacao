@@ -17,6 +17,7 @@ const ACCOUNTS = [
   { name: 'Fran Karvat', email: 'fkarvat@gmail.com' },
   { name: 'Arthur Crepaldi', email: 'arthurcrepaldi2017@gmail.com' },
   { name: 'Arthos Galetti', email: 'arthosgaletti@hotmail.com' },
+  { name: 'Vivi Ferreira', email: 'vivi_ferreir@hotmail.com' },
 ]
 
 const ADMIN_EMAIL = 'admin@chapeacao.com'

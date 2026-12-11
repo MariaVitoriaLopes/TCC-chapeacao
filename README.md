@@ -36,7 +36,7 @@ npm run dev
 - API: http://localhost:3001 (`/api/health` para conferir)
 - Login de demonstração: **admin@chapeacao.com** / **123456**
 
-O banco SQLite é criado automaticamente em `data/chapeacao.db` e populado com dados de exemplo na primeira execução. Para refazer o seed, apague a pasta `data/`.
+O banco SQLite é criado automaticamente em `data/chapeacao.db`. Na primeira execução ele cria apenas a conta de administrador — nenhum cliente, veículo ou checklist de exemplo é inserido.
 
 ## Scripts
 
@@ -47,7 +47,10 @@ O banco SQLite é criado automaticamente em `data/chapeacao.db` e populado com d
 | `npm run dev:web` | Somente frontend |
 | `npm run build` | Checagem TypeScript + build de produção em `dist/` |
 | `npm start` | Sobe a API e serve `dist/` (após o build) |
-| `npm run seed` | Aplica migrações e garante os dados iniciais |
+| `npm run seed` | Aplica migrações e cria só o administrador se o banco estiver vazio |
+| `npm run db:clean` | Apaga clientes, veículos, checklists, fotos, assinaturas, notificações e códigos de recuperação, mantendo todas as contas |
+| `npm run db:reset` | Limpa os dados operacionais e restaura as contas oficiais com a senha padrão (`Chapeacao123@`) |
+| `npm run db:accounts` | Cria/atualiza somente as contas oficiais, sem apagar dados |
 
 ## Estrutura
 
@@ -195,6 +198,28 @@ COOKIE_SECURE=true
 - `EMAIL_API_URL` é a base `https://api.resend.com`; o servidor acrescenta `/emails`. Se você omitir a URL e definir `EMAIL_PROVIDER=resend`, o endpoint oficial é usado automaticamente.
 - `EMAIL_FROM` precisa usar um domínio verificado na Resend.
 - `PORT` é definido pela Railway; não precisa configurar.
+
+## Limpar os dados operacionais
+
+Para zerar clientes, veículos, checklists, fotos, assinaturas, notificações e códigos de recuperação **sem apagar as contas**:
+
+```bash
+npm run db:clean
+```
+
+Para também restaurar as contas oficiais (`admin@chapeacao.com`, `fkarvat@gmail.com`, `arthurcrepaldi2017@gmail.com` e `arthosgaletti@hotmail.com`) com a senha padrão:
+
+```bash
+npm run db:reset
+```
+
+O deploy não limpa o banco de produção, porque o SQLite fica em um volume persistente. Para limpar a produção sem console:
+
+1. Em **Railway → Variables**, adicione `CLEAR_DATA_ONCE=limpeza-1` (qualquer texto único).
+2. Faça o deploy/redeploy e confira no log: `[DADOS] Dados operacionais apagados`.
+3. Remova `CLEAR_DATA_ONCE` e faça um novo redeploy. O marcador gravado no volume impede que a limpeza se repita.
+
+Também é possível rodar `npm run db:clean` no shell do serviço no Railway, quando disponível.
 
 ## Observações para produção
 

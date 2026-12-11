@@ -143,7 +143,7 @@ EMAIL_PROVIDER=resend
 EMAIL_API_URL=https://api.resend.com
 EMAIL_API_KEY=re_sua_chave
 EMAIL_FROM=TCC Chapeação <nao-responder@seudominio-verificado.com>
-PUBLIC_APP_URL=https://tcc-chapeacao-production-704b9af2.up.railway.app
+PUBLIC_APP_URL=https://tcc-chapeacao-production.up.railway.app
 ```
 
 O `EMAIL_FROM` **precisa** usar o domínio verificado (o que vem depois do `@`). `PUBLIC_APP_URL` é usado no link de redefinição de senha.

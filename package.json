@@ -11,6 +11,7 @@
     "start": "tsx server/index.ts",
     "seed": "tsx server/db/seed.ts",
     "db:reset": "tsx server/db/reset.ts",
+    "db:clean": "tsx server/db/reset.ts --data-only",
     "db:accounts": "tsx server/db/reset.ts --accounts-only",
     "email:check": "node --import tsx --env-file-if-exists=.env scripts/email-check.ts",
     "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-icons.ps1"

@@ -63,6 +63,24 @@ export function ensureAccounts(): string[] {
   return missing.map((account) => account.email)
 }
 
+/** Apaga só os dados operacionais. Usuários e senhas são preservados. */
+export function clearOperationalData(): void {
+  migrate()
+
+  db.transaction(() => {
+    // A ordem respeita as chaves estrangeiras.
+    db.exec(`
+      DELETE FROM checklist_photos;
+      DELETE FROM signatures;
+      DELETE FROM checklists;
+      DELETE FROM vehicles;
+      DELETE FROM clients;
+      DELETE FROM notifications;
+      DELETE FROM password_resets;
+    `)
+  })()
+}
+
 export function resetSystemData({ accountsOnly = false } = {}): void {
   migrate()
 
@@ -118,5 +136,10 @@ export function resetSystemData({ accountsOnly = false } = {}): void {
 }
 
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('/reset.ts')) {
-  resetSystemData({ accountsOnly: process.argv.includes('--accounts-only') })
+  if (process.argv.includes('--data-only')) {
+    clearOperationalData()
+    console.log('Dados operacionais apagados. Usuários e senhas foram mantidos.')
+  } else {
+    resetSystemData({ accountsOnly: process.argv.includes('--accounts-only') })
+  }
 }

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, KeyRound, LockKeyhole, Mail, UserRound } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, KeyRound, LockKeyhole, Mail } from 'lucide-react'
 import { loginSchema, type LoginInput } from '../../shared/schemas'
 import { AuthLayout } from '../components/layout/AuthLayout'
 import { Button, Field, Input, Modal } from '../components/ui'
@@ -21,7 +21,6 @@ export function LoginPage() {
   const error = useAuthStore((state) => state.error)
   const clearError = useAuthStore((state) => state.clearError)
   const [showPassword, setShowPassword] = useState(false)
-  const [showDemo, setShowDemo] = useState(false)
   const [forgotOpen, setForgotOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotSending, setForgotSending] = useState(false)
@@ -33,7 +32,6 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -140,34 +138,6 @@ export function LoginPage() {
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
-
-        <div className="mt-8 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-zinc-200 dark:bg-white/5 dark:shadow-none dark:ring-white/10">
-          <button
-            type="button"
-            onClick={() => setShowDemo((value) => !value)}
-            className="flex w-full items-center gap-2 font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-500"
-          >
-            <UserRound className="h-4 w-4" />
-            {showDemo ? 'Ocultar' : 'Ver'} credenciais de demonstração
-          </button>
-          {showDemo && (
-            <div className="mt-3 space-y-1 text-zinc-600 dark:text-zinc-400">
-              <p><span className="font-medium text-zinc-800 dark:text-zinc-300">Usuário:</span> admin@chapeacao.com</p>
-              <p><span className="font-medium text-zinc-800 dark:text-zinc-300">Senha:</span> 123456</p>
-              <button
-                type="button"
-                className="mt-3 text-xs font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-500"
-                onClick={() => {
-                  setValue('email', 'admin@chapeacao.com')
-                  setValue('password', '123456')
-                  setShowDemo(false)
-                }}
-              >
-                Preencher automaticamente
-              </button>
-            </div>
-          )}
-        </div>
       </div>
 
       <Modal open={forgotOpen} onClose={() => setForgotOpen(false)} title="Redefinir senha">

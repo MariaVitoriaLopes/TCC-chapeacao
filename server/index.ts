@@ -1,10 +1,43 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { app } from './app'
 import { migrate } from './db/migrate'
-import { ensureAccounts } from './db/reset'
+import { clearOperationalData, ensureAccounts } from './db/reset'
 import { seedIfEmpty } from './db/seed'
 import { diagnoseMail, mailConfig } from './utils/email'
 
+/**
+ * Limpeza única dos dados operacionais via variável de ambiente.
+ * Útil em produção quando não há acesso ao console: defina
+ * CLEAR_DATA_ONCE=<qualquer-texto> e faça um deploy. O marcador no volume
+ * impede que a limpeza se repita em reinícios com a mesma variável.
+ * Usuários e senhas NUNCA são apagados.
+ */
+function clearDataOnce(): void {
+  const token = process.env.CLEAR_DATA_ONCE?.trim()
+  if (!token) return
+
+  const marker = path.resolve(
+    process.cwd(),
+    'data',
+    `.data-cleared-${createHash('sha256').update(token).digest('hex').slice(0, 12)}`,
+  )
+  if (fs.existsSync(marker)) {
+    console.log('[DADOS] Limpeza já aplicada para este token; nada a fazer.')
+    return
+  }
+
+  clearOperationalData()
+  fs.writeFileSync(marker, new Date().toISOString())
+  console.warn(
+    '[DADOS] Dados operacionais apagados. Usuários e senhas foram mantidos. ' +
+      'Remova CLEAR_DATA_ONCE das variáveis do servidor.',
+  )
+}
+
 migrate()
+clearDataOnce()
 seedIfEmpty()
 
 const createdAccounts = ensureAccounts()
@@ -42,7 +75,6 @@ app.listen(port, () => {
       console.warn('[EMAIL] PUBLIC_APP_URL não configurada; o link de redefinição usará a origem da requisição.')
     }
   } else {
-    console.log('Login demo: admin@chapeacao.com / 123456')
     // Em desenvolvimento também ajuda ver o estado real quando há chave local.
     if (mailConfig().configured) void checkMailSetup()
   }

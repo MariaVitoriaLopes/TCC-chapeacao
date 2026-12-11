@@ -34,7 +34,7 @@ npm run dev
 
 - Frontend: http://localhost:5173
 - API: http://localhost:3001 (`/api/health` para conferir)
-- Login de demonstração: **admin@chapeacao.com** / **123456**
+- A conta de administrador é criada automaticamente no primeiro start, quando o banco está vazio (credenciais definidas em `server/db/seed.ts`).
 
 O banco SQLite é criado automaticamente em `data/chapeacao.db`. Na primeira execução ele cria apenas a conta de administrador — nenhum cliente, veículo ou checklist de exemplo é inserido.
 
